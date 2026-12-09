@@ -28,10 +28,12 @@ public class SecurityConfig {
                 // VULNERABILIDAD: sin CSP ni demas cabeceras de seguridad
                 .headers(headers -> { })
 
-                // VULNERABILIDAD: la sesion no se renueva al iniciar sesion (session fixation)
+                // Defensa contra fijacion de sesion: si Spring autentica (p. ej. por un filtro),
+                // se cambia el identificador de sesion. El login manual de AuthControlador
+                // tambien lo cambia de forma explicita.
                 .sessionManagement(sesion -> sesion
                         .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
-                        .sessionFixation(fixacion -> { }))
+                        .sessionFixation(fixacion -> fixacion.changeSessionId()))
 
                 // VULNERABILIDAD: se reutiliza la sesion existente sin validar su origen
                 .securityContext(contexto -> contexto.securityContextRepository(contextoRepositorio))
