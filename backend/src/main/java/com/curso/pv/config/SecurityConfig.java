@@ -31,6 +31,9 @@ public class SecurityConfig {
                 // VULNERABILIDAD: sin CSP ni demas cabeceras de seguridad
                 .headers(headers -> { })
 
+                // Defensa contra fijacion de sesion: si Spring autentica (p. ej. por un filtro),
+                // se cambia el identificador de sesion. El login manual de AuthControlador
+                // tambien lo cambia de forma explicita.
                 .sessionManagement(sesion -> sesion
                         .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
                         .sessionFixation(fixacion -> fixacion.changeSessionId()))

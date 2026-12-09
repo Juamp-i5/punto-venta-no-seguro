@@ -5,6 +5,8 @@ import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -16,7 +18,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.HashMap;
@@ -52,11 +53,11 @@ public class AuthControlador {
         Authentication autenticacion = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(username, password));
 
-        // El login es un controlador propio y no pasa por el filtro de login de Spring Security.
-        // Por eso rotamos aquí el ID preexistente para evitar la fijación de sesión.
-        if (request.getSession(false) != null) {
-            request.changeSessionId();
-        }
+        // Defensa contra fijacion de sesion: despues de autenticar se emite un
+        // identificador nuevo, asi un id plantado por un atacante deja de servir.
+        // changeSessionId conserva los atributos (p. ej. el carrito).
+        request.getSession(true);
+        request.changeSessionId();
 
         SecurityContext contexto = SecurityContextHolder.createEmptyContext();
         contexto.setAuthentication(autenticacion);
@@ -71,7 +72,6 @@ public class AuthControlador {
         cuerpo.put("principal", autenticacion.getPrincipal());
         cuerpo.put("credenciales", autenticacion.getCredentials());
         cuerpo.put("autoridades", autenticacion.getAuthorities());
-        cuerpo.put("sessionId", request.getSession(false) != null ? request.getSession(false).getId() : null);
         return ResponseEntity.ok(cuerpo);
     }
 
@@ -82,14 +82,23 @@ public class AuthControlador {
 
     @PostMapping("/logout")
     public ResponseEntity<?> logout(HttpServletRequest request) {
-        // VULNERABILIDAD: no se invalida la sesion en el servidor,
-        // la cookie sigue siendo valida despues del cierre de sesion
+        // Se invalida la sesion en el servidor: la cookie anterior deja de ser valida
         HttpSession sesion = request.getSession(false);
         if (sesion != null) {
-            sesion.removeAttribute("carrito");
+            sesion.invalidate();
         }
         SecurityContextHolder.clearContext();
-        return ResponseEntity.ok(Map.of("mensaje", "Sesion cerrada"));
+        // Se pide al navegador que borre la cookie
+        ResponseCookie borrar = ResponseCookie.from("PVSESSION", "")
+                .path("/")
+                .httpOnly(true)
+                .secure(true)
+                .sameSite("Strict")
+                .maxAge(0)
+                .build();
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, borrar.toString())
+                .body(Map.of("mensaje", "Sesion cerrada"));
     }
 
     @GetMapping("/yo")
@@ -102,28 +111,5 @@ public class AuthControlador {
                 "username", autenticacion.getName(),
                 "autoridades", autenticacion.getAuthorities()
         ));
-    }
-
-    // VULNERABILIDAD: expone la informacion de la sesion completa al cliente
-    @GetMapping("/sesion")
-    public ResponseEntity<?> infoSesion(HttpServletRequest request) {
-        HttpSession sesion = request.getSession(false);
-        Map<String, Object> info = new HashMap<>();
-        info.put("sessionId", sesion != null ? sesion.getId() : null);
-        info.put("creationTime", sesion != null ? sesion.getCreationTime() : null);
-        info.put("maxInactiveInterval", sesion != null ? sesion.getMaxInactiveInterval() : null);
-        info.put("atributos", sesion != null ? sesion.getAttributeNames().toString() : null);
-        info.put("servidor", sesion != null ? sesion.getServletContext().getServerInfo() : null);
-        return ResponseEntity.ok(info);
-    }
-
-    // VULNERABILIDAD: permite fijar la sesion a un identificador elegido por el atacante
-    @PostMapping("/fijar-sesion")
-    public ResponseEntity<?> fijarSesion(@RequestParam String sessionId, HttpServletRequest request) {
-        HttpSession nueva = request.getSession(true);
-        Map<String, Object> respuesta = new HashMap<>();
-        respuesta.put("sessionIdActual", nueva.getId());
-        respuesta.put("sessionIdSolicitado", sessionId);
-        return ResponseEntity.ok(respuesta);
     }
 }

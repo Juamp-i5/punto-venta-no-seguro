@@ -8,11 +8,19 @@ server:
     session:
       cookie:
         name: PVSESSION
-        http-only: false
-        secure: false
-        same-site: lax
-      timeout: 30d
-      persistent: true
+        # La cookie no es legible desde JavaScript (mitiga robo de sesion por XSS)
+        http-only: true
+        # Solo viaja por HTTPS. Los navegadores aceptan Secure en http://localhost;
+        # si se prueba por IP sin HTTPS se puede desactivar con SESSION_COOKIE_SECURE=false
+        secure: ${SESSION_COOKIE_SECURE:true}
+        # Frontend y API comparten origen (nginx), asi que Strict no rompe nada y frena CSRF
+        same-site: strict
+      # Sesion corta por inactividad en lugar de 30 dias
+      timeout: 30m
+      # No se guardan las sesiones en disco entre reinicios
+      persistent: false
+      # El identificador solo viaja en la cookie, nunca en la URL (;jsessionid=)
+      tracking-modes: cookie
   tomcat:
     max-http-form-post-size: 50MB
 
