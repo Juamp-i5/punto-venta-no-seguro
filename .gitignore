@@ -22,3 +22,6 @@ frontend/dist/
 Thumbs.db
 # Hoja de respuestas del laboratorio: no debe publicarse para los alumnos
 docs/VULNERABILIDADES.md
+
+# SonarQube
+.scannerwork/
