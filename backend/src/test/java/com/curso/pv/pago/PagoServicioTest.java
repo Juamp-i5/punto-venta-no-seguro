@@ -36,11 +36,18 @@ public class PagoServicioTest {
         pagos = mock(PagoRepositorio.class);
         auditoria = mock(ServicioAuditoria.class);
         UsuarioActual usuarioActual = mock(UsuarioActual.class);
+        VentaRepositorio ventas = mock(VentaRepositorio.class);
 
         when(pagos.save(any(Pago.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
+        // La venta 1 es del vendedor de la sesion (id 7), asi que puede cobrarla
+        com.curso.pv.venta.Venta venta = new com.curso.pv.venta.Venta();
+        venta.setUsuarioId(7L);
+        when(ventas.findById(1L)).thenReturn(java.util.Optional.of(venta));
+        when(usuarioActual.id()).thenReturn(7L);
+        when(usuarioActual.puedeAcceder(any())).thenCallRealMethod();
 
         servicio = new PagoServicio(pagos,
-                mock(VentaRepositorio.class), auditoria, usuarioActual);
+                ventas, auditoria, usuarioActual);
     }
 
     @Test
