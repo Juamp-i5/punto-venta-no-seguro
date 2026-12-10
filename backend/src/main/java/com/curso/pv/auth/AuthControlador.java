@@ -3,8 +3,6 @@ package com.curso.pv.auth;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
@@ -27,8 +25,6 @@ import java.util.Map;
 @RequestMapping("/api/auth")
 public class AuthControlador {
 
-    private static final Logger log = LoggerFactory.getLogger(AuthControlador.class);
-
     private final AuthenticationManager authenticationManager;
     private final HttpSessionSecurityContextRepository contextoRepositorio;
     private final AuthServicio servicio;
@@ -47,9 +43,6 @@ public class AuthControlador {
         String username = credenciales.get("username");
         String password = credenciales.get("password");
 
-        // VULNERABILIDAD: se escribe la contrasena en el log en texto plano
-        log.info("Intento de login username={} password={}", username, password);
-
         Authentication autenticacion = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(username, password));
 
@@ -64,13 +57,10 @@ public class AuthControlador {
         SecurityContextHolder.setContext(contexto);
         contextoRepositorio.saveContext(contexto, request, null);
 
-        // VULNERABILIDAD: se responde con el objeto Authentication completo,
-        // que incluye las credenciales y todos los roles del usuario
+        // Solo lo que necesita el frontend: ni credenciales ni el principal
         Map<String, Object> cuerpo = new HashMap<>();
         cuerpo.put("mensaje", "Sesion iniciada");
         cuerpo.put("username", autenticacion.getName());
-        cuerpo.put("principal", autenticacion.getPrincipal());
-        cuerpo.put("credenciales", autenticacion.getCredentials());
         cuerpo.put("autoridades", autenticacion.getAuthorities());
         return ResponseEntity.ok(cuerpo);
     }
