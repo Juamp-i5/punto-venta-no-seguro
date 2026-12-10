@@ -67,13 +67,10 @@ management:
   endpoints:
     web:
       exposure:
-        include: "*"
+        include: health
   endpoint:
     health:
-      show-details: always
-  info:
-    env:
-      enabled: true
+      show-details: never
 
 logging:
   level:

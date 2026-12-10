@@ -46,12 +46,6 @@ public class ReporteControlador {
         return servicio.exportarCsv(estado);
     }
 
-    // VULNERABILIDAD: expone la estructura de la base de datos
-    @GetMapping("/base-datos")
-    public List<Map<String, Object>> estructura() {
-        return servicio.estructuraBaseDatos();
-    }
-
     @GetMapping("/vendedor/{usuarioId}")
     public Map<String, Object> porVendedor(@PathVariable Long usuarioId) {
         return servicio.ventasPorUsuario(usuarioId);

@@ -25,8 +25,6 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -81,6 +79,16 @@ class ControlDeAccesoTest {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    void losEndpointsQueVolcabanSecretosYaNoExisten() throws Exception {
+        MockHttpSession sesion = iniciarSesion("vendedor", "vendedor");
+
+        for (String ruta : new String[]{"/api/diagnostico", "/api/configuracion",
+                "/api/configuracion/variables", "/api/auth/sesion", "/api/pagos/configuracion"}) {
+            mvc.perform(get(ruta).session(sesion)).andExpect(status().isNotFound());
+        }
+    }
+
     private MockHttpSession iniciarSesion(String username, String password) throws Exception {
         String cuerpo = "{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}";
 
@@ -97,7 +105,7 @@ class ControlDeAccesoTest {
 
     @Configuration
     @EnableWebMvc
-    @Import({SecurityConfig.class, AuthControlador.class, ConfiguracionControlador.class,
+    @Import({SecurityConfig.class, AuthControlador.class,
             ReporteControlador.class})
     static class ConfiguracionDePrueba {
 
@@ -115,18 +123,6 @@ class ControlDeAccesoTest {
                             .authorities(CodificadorEnClaro.autoridadesDe("CLIENTE"))
                             .build());
             return servicio;
-        }
-
-        @Bean
-        ConfiguracionRepositorio configuracionRepositorio() {
-            ConfiguracionRepositorio repositorio = mock(ConfiguracionRepositorio.class);
-            when(repositorio.findAll()).thenReturn(List.of());
-            return repositorio;
-        }
-
-        @Bean
-        ConfiguracionConsultasInseguras configuracionConsultasInseguras() {
-            return mock(ConfiguracionConsultasInseguras.class);
         }
 
         @Bean

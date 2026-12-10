@@ -157,18 +157,7 @@ CREATE TABLE IF NOT EXISTS movimientos_inventario (
 ) ENGINE=InnoDB;
 
 -- ------------------------------------------------------------
--- configuracion (VULNERABILIDAD: claves de API en tabla sin cifrar)
--- ------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS configuracion (
-  id          BIGINT AUTO_INCREMENT PRIMARY KEY,
-  clave       VARCHAR(80) NOT NULL UNIQUE,
-  valor       TEXT COMMENT 'VULNERABILIDAD: secretos en claro, endpoint que la expone',
-  categoria   VARCHAR(40) NOT NULL DEFAULT 'GENERAL',
-  actualizado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB;
-
--- ------------------------------------------------------------
--- auditoria (VULNERABILIDAD: se registran passwords y datos de tarjeta)
+-- auditoria
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS auditoria (
   id          BIGINT AUTO_INCREMENT PRIMARY KEY,
