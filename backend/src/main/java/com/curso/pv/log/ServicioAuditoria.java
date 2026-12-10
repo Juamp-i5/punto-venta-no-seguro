@@ -18,7 +18,7 @@ public class ServicioAuditoria {
         this.repositorio = repositorio;
     }
 
-    // VULNERABILIDAD: registra el payload crudo en la base y tambien lo escribe en el log de la aplicacion
+    // Quien llama no debe pasar contrasenas ni datos de tarjeta en "detalles"
     public void registrar(Long usuarioId, String username, String accion, String entidad,
                           Long entidadId, Object detalles, HttpServletRequest request) {
         try {
@@ -32,9 +32,9 @@ public class ServicioAuditoria {
             auditoria.setIp(ipDe(request));
             repositorio.save(auditoria);
 
-            // VULNERABILIDAD: datos sensibles en texto plano en los logs del contenedor
-            log.info("[AUDITORIA] usuario={} accion={} entidad={} id={} payload={}",
-                    username, accion, entidad, entidadId, detalles);
+            // El detalle queda solo en la tabla, no en los logs del contenedor
+            log.info("[AUDITORIA] usuario={} accion={} entidad={} id={}",
+                    username, accion, entidad, entidadId);
         } catch (Exception error) {
             // nunca debe romper la operacion de negocio
         }

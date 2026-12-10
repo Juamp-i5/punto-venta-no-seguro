@@ -166,7 +166,7 @@ CREATE TABLE IF NOT EXISTS auditoria (
   accion      VARCHAR(80) NOT NULL,
   entidad     VARCHAR(50),
   entidad_id  BIGINT,
-  detalles    TEXT COMMENT 'VULNERABILIDAD: payload completo sin sanear',
+  detalles    TEXT,
   ip          VARCHAR(45),
   registrado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_auditoria_usuario (usuario_id),

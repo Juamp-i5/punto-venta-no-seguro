@@ -28,7 +28,6 @@ public class Auditoria {
     @Column(name = "entidad_id")
     private Long entidadId;
 
-    // VULNERABILIDAD: se guarda el payload completo sin sanear (incluye passwords y datos de tarjeta)
     @Column(name = "detalles", columnDefinition = "TEXT")
     private String detalles;
 

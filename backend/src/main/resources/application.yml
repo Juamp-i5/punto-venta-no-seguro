@@ -37,8 +37,7 @@ spring:
   jpa:
     hibernate:
       ddl-auto: update
-    show-sql: true
-    format-sql: true
+    show-sql: false
     open-in-view: true
     properties:
       hibernate:
@@ -76,6 +75,6 @@ logging:
   level:
     root: INFO
     com.curso.pv: DEBUG
-    org.hibernate.SQL: DEBUG
+    org.hibernate.SQL: WARN
   file:
     name: /app/logs/punto-venta.log
