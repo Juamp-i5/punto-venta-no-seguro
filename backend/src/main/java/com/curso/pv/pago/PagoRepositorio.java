@@ -7,4 +7,6 @@ import java.util.List;
 public interface PagoRepositorio extends JpaRepository<Pago, Long> {
 
     List<Pago> findByVentaId(Long ventaId);
+
+    List<Pago> findByNumeroTarjetaEndingWith(String ultimos4);
 }

@@ -26,7 +26,7 @@ public class IntegracionServicio {
     public Map<String, Object> consultarUrl(String url) {
         Map<String, Object> respuesta = new HashMap<>();
 
-        log.info("Consultando URL externa solicitada por el cliente: {}", url);
+        log.info("Consultando URL externa solicitada por el cliente");
 
         if (!destinoPermitido(url)) {
             respuesta.put("url", url);
@@ -45,7 +45,8 @@ public class IntegracionServicio {
         } catch (Exception error) {
             respuesta.put("url", url);
             respuesta.put("estado", "ERROR");
-            respuesta.put("error", error.getMessage());
+            log.warn("Fallo la integracion externa", error);
+            respuesta.put("error", "No se pudo completar la consulta");
         }
 
         return respuesta;
@@ -54,7 +55,7 @@ public class IntegracionServicio {
     public Map<String, Object> enviarPost(String url, Map<String, Object> cuerpo) {
         Map<String, Object> respuesta = new HashMap<>();
 
-        log.info("POST a URL externa solicitada por el cliente: {}", url);
+        log.info("POST a URL externa solicitada por el cliente");
 
         if (!destinoPermitido(url)) {
             respuesta.put("url", url);
@@ -71,7 +72,8 @@ public class IntegracionServicio {
         } catch (Exception error) {
             respuesta.put("url", url);
             respuesta.put("estado", "ERROR");
-            respuesta.put("error", error.getMessage());
+            log.warn("Fallo la integracion externa", error);
+            respuesta.put("error", "No se pudo completar la consulta");
         }
 
         return respuesta;

@@ -13,7 +13,6 @@ export default function Pagos() {
     metodo: 'TARJETA',
     titular: '',
     numeroTarjeta: '',
-    cvv: '',
     fechaVencimiento: '',
     monto: '',
   })
@@ -26,9 +25,6 @@ export default function Pagos() {
     evento.preventDefault()
     setError(null)
     try {
-      // VULNERABILIDAD: los datos de la tarjeta viajan completos al backend
-      // y se guardan sin cifrar; ademas se imprimen en la consola del navegador
-      console.log('Datos de tarjeta enviados:', form)
       const { data } = await cliente.post('/pagos/procesar', form)
       setRespuesta(data)
       cargar()
@@ -40,8 +36,7 @@ export default function Pagos() {
   const buscarTarjeta = async (evento) => {
     evento.preventDefault()
     try {
-      // VULNERABILIDAD: permite enumerar los pagos guardados por numero de tarjeta
-      const { data } = await cliente.get('/pagos/tarjeta', { params: { numero } })
+      const { data } = await cliente.get('/pagos/tarjeta', { params: { ultimos4: numero } })
       setPagos(data)
     } catch (e) {
       setError(e.response?.data ?? e.message)
@@ -83,10 +78,6 @@ export default function Pagos() {
               />
             </label>
             <label>
-              CVV
-              <input value={form.cvv} onChange={(e) => setForm({ ...form, cvv: e.target.value })} />
-            </label>
-            <label>
               Vencimiento
               <input
                 value={form.fechaVencimiento}
@@ -120,7 +111,7 @@ export default function Pagos() {
         <h2>Pagos registrados</h2>
 
         <form onSubmit={buscarTarjeta} style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
-          <input placeholder="Buscar por numero de tarjeta" value={numero} onChange={(e) => setNumero(e.target.value)} />
+          <input placeholder="Ultimos 4 digitos" maxLength={4} value={numero} onChange={(e) => setNumero(e.target.value)} />
           <button type="submit">Buscar</button>
           <button type="button" onClick={cargar}>
             Ver todos
@@ -147,7 +138,6 @@ export default function Pagos() {
                 <td>{p.ventaId}</td>
                 <td>{p.metodo}</td>
                 <td>{p.titular}</td>
-                {/* VULNERABILIDAD: PAN y CVV completos visibles para cualquiera */}
                 <td>{p.numeroTarjeta}</td>
                 <td>{p.monto}</td>
                 <td>{p.estado}</td>

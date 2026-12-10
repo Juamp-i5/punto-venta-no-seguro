@@ -17,7 +17,6 @@ export default function FacturaDetalle() {
       .catch((e) => setError(e.response?.data ?? e.message))
 
     cliente.get(`/ventas/${id}/items`).then((r) => setItems(r.data)).catch(() => {})
-    // VULNERABILIDAD: devuelve los datos de tarjeta asociados a la venta
     cliente.get(`/pagos/venta/${id}`).then((r) => setPagos(r.data)).catch(() => {})
   }, [id])
 
@@ -84,7 +83,8 @@ export default function FacturaDetalle() {
         <ul>
           {pagos.map((p) => (
             <li key={p.id}>
-              {p.metodo} — {p.monto} — {p.estado} — tarjeta {p.numeroTarjeta}
+              {p.metodo} — {p.monto} — {p.estado}
+              {p.numeroTarjeta ? ` — tarjeta ${p.numeroTarjeta}` : ''}
             </li>
           ))}
         </ul>

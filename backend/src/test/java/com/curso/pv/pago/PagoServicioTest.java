@@ -39,7 +39,7 @@ public class PagoServicioTest {
 
         when(pagos.save(any(Pago.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
 
-        servicio = new PagoServicio(pagos, mock(PagoConsultasInseguras.class),
+        servicio = new PagoServicio(pagos,
                 mock(VentaRepositorio.class), auditoria, usuarioActual);
     }
 

@@ -51,7 +51,7 @@ public class AuthServicio {
         Usuario guardado = usuarios.save(usuario);
 
         auditoria.registrar(guardado.getId(), guardado.getUsername(), "REGISTRO", "USUARIO",
-                guardado.getId(), datos, request);
+                guardado.getId(), Map.of("username", guardado.getUsername()), request);
 
         respuesta.put("mensaje", "Usuario registrado");
         respuesta.put("usuario", guardado);

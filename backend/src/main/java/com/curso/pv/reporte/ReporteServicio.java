@@ -2,6 +2,8 @@ package com.curso.pv.reporte;
 
 import com.curso.pv.venta.Venta;
 import com.curso.pv.venta.VentaRepositorio;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,6 +20,9 @@ import java.util.Map;
 
 @Service
 public class ReporteServicio {
+
+    private static final Logger log = LoggerFactory.getLogger(ReporteServicio.class);
+    private static final String ERROR_GENERICO = "No se pudo generar el reporte";
 
     private final VentaRepositorio ventas;
     private final DataSource dataSource;
@@ -55,11 +60,8 @@ public class ReporteServicio {
                 resultado.add(fila);
             }
         } catch (Exception error) {
-            // VULNERABILIDAD: el detalle de la excepcion SQL se devuelve al cliente
-            Map<String, Object> fallo = new HashMap<>();
-            fallo.put("error", error.getMessage());
-            fallo.put("sql", sql);
-            resultado.add(fallo);
+            log.error("Error al generar el reporte de ventas", error);
+            resultado.add(Map.of("error", ERROR_GENERICO));
         }
 
         return resultado;
@@ -109,7 +111,8 @@ public class ReporteServicio {
                         .append("<td>").append(rs.getString("estado")).append("</td></tr>");
             }
         } catch (Exception error) {
-            html.append("<tr><td colspan='3'>").append(error.getMessage()).append("</td></tr>");
+            log.error("Error al exportar el reporte a HTML", error);
+            html.append("<tr><td colspan='3'>").append(ERROR_GENERICO).append("</td></tr>");
         }
 
         html.append("</table>");
@@ -134,38 +137,10 @@ public class ReporteServicio {
                         .append(rs.getString("estado")).append("\n");
             }
         } catch (Exception error) {
-            csv.append("ERROR,").append(error.getMessage()).append("\n");
+            log.error("Error al exportar el reporte a CSV", error);
+            csv.append("ERROR,").append(ERROR_GENERICO).append("\n");
         }
         return csv.toString();
-    }
-
-    /**
-     * VULNERABILIDAD: expone la estructura completa de la base de datos a
-     * cualquier solicitante sin necesidad de autenticarse.
-     */
-    @Transactional(readOnly = true)
-    public List<Map<String, Object>> estructuraBaseDatos() {
-        List<Map<String, Object>> tablas = new ArrayList<>();
-
-        String sql = "SELECT TABLE_NAME, TABLE_ROWS FROM information_schema.TABLES "
-                + "WHERE TABLE_SCHEMA = 'punto_venta'";
-
-        try (Connection conexion = dataSource.getConnection();
-             Statement statement = conexion.createStatement();
-             ResultSet rs = statement.executeQuery(sql)) {
-            while (rs.next()) {
-                Map<String, Object> tabla = new HashMap<>();
-                tabla.put("tabla", rs.getString("TABLE_NAME"));
-                tabla.put("filasAproximadas", rs.getLong("TABLE_ROWS"));
-                tablas.add(tabla);
-            }
-        } catch (Exception error) {
-            Map<String, Object> fallo = new HashMap<>();
-            fallo.put("error", error.getMessage());
-            tablas.add(fallo);
-        }
-
-        return tablas;
     }
 
     @Transactional(readOnly = true)
