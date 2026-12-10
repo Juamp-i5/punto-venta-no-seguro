@@ -21,6 +21,8 @@ Requests de la colección de Postman `Cifrado en reposo`, contra `http://localho
 Respuesta: `{"usuario":{"username":"as","password":"a",...}}` · `GET /api/usuarios` → `{"username":"admin","password":"hola"}`
 Adminer: `SELECT username, password FROM usuarios;` → contraseñas en claro.
 
+**Corregido** en el PR `fix/u2-cifrado-y-roles` (proyecto final): las contraseñas se guardan con BCrypt al registrar, crear, editar y cambiar la contraseña; el seed trae los hashes y `MigracionContrasenas` convierte las que sigan en claro en bases viejas.
+
 ## 02 · Se guarda el CVV
 
 | | |
@@ -49,6 +51,8 @@ Adminer: `SELECT titular, numero_tarjeta, cvv FROM pagos;`
 | Severidad | **Crítica**: tarjetas completas legibles en la base |
 
 Mismos requests que 02. Respuesta: `"numeroTarjeta":"4111111111111111"` (también `5555555555554444`, `4222222222222` del seed).
+
+**Corregido** en el PR `fix/u2-cifrado-y-roles` (proyecto final): en la base solo quedan los últimos 4 dígitos (`numero_tarjeta VARCHAR(4)`); el seed se recortó y `MigracionTarjetas` recorta las tarjetas completas de bases viejas.
 
 ## 04 · Secretos sin cifrar en la base y en el código
 

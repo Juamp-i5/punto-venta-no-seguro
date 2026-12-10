@@ -38,6 +38,8 @@ Respuesta: `200` · `{"conexionBaseDatos":{"usuario":"root","password":"root123"
 
 Respuesta: `200` · `[{"username":"admin","password":"admin","rol":"ADMIN"},...]` y `200` en los demás endpoints.
 
+**Corregido** en el PR `fix/u2-cifrado-y-roles` (proyecto final): RBAC en `SecurityConfig`; un VENDEDOR recibe `403` en `/api/usuarios/**`, reportes (salvo el resumen del inicio), integraciones, anular ventas y en crear, editar o borrar productos y categorías.
+
 ## 03 · Registro público con rol ADMIN
 
 | | |
@@ -71,6 +73,8 @@ Respuesta: `200` · `{"usuario":{"username":"pwn","rol":"ADMIN",...}}` y luego `
 ```
 
 Respuesta: `200` · `{"id":3,"rol":"ADMIN",...}` y `/api/auth/yo` devuelve `ROL_ADMIN`.
+
+**Corregido** en el PR `fix/u2-cifrado-y-roles` (proyecto final): `PUT /api/usuarios/{id}` ahora es solo de ADMIN, así que un vendedor ya no puede cambiarse el rol (`403`).
 
 ## 05 · IDOR en ventas y pagos
 
