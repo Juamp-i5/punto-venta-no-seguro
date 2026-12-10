@@ -73,6 +73,25 @@ cd frontend && npm install && npm run dev
 El `.env.example` documenta las variables necesarias; los valores reales van en
 `.env`, que no se versiona (ver `adr/003-manejo-secretos-configuracion.md`).
 
+## Análisis estático con SonarQube
+
+El servidor está en https://jdk2.shares.zrok.io (configurado en
+`sonar-project.properties`).
+
+```bash
+# 1. En la UI: crear el proyecto "punto-venta-no-seguro" (local), generar un
+#    token y pegarlo en .env como SONAR_TOKEN=... (sin comillas)
+
+# 2. Compilar el backend con pruebas, cobertura (JaCoCo) y dependencias
+cd backend && ./mvnw verify dependency:copy-dependencies && cd ..
+
+# 3. Correr el scanner desde la raíz (lee sonar-project.properties y el token de .env)
+docker run --rm --env-file .env \
+  -v "$(pwd):/usr/src" sonarsource/sonar-scanner-cli
+```
+
+El token vive solo en `.env`, que está en `.gitignore`: nunca se sube al repo.
+
 # Vulnerabilidades típicas que el proyecto tiene:
 - No sanitiza los datos en el envío desde el frontend
 - No sanitiza los datos en la recepción en el backend
