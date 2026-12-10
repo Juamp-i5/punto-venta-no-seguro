@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Size;
 
 public record RegistroRequestDTO(
         @NotBlank
-        @Size(min = 3, max = 50)
+        @Size(max = 50)
         @Pattern(regexp = "^[A-Za-z0-9._-]+$", message = "El usuario solo admite letras, numeros, punto, guion y guion bajo")
         String username,
         @NotBlank @Size(max = 255) String password,

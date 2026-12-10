@@ -17,7 +17,7 @@ public class Usuario extends BaseEntity {
     // conjunto seguro de caracteres para impedir la inyeccion de HTML
     @Column(name = "username", nullable = false, unique = true)
     @NotBlank
-    @Size(min = 3, max = 50)
+    @Size(max = 50)
     @Pattern(regexp = "^[A-Za-z0-9._-]+$", message = "El usuario solo admite letras, numeros, punto, guion y guion bajo")
     private String username;
 
