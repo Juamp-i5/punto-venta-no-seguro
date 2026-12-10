@@ -16,6 +16,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 
 @Configuration
 @EnableWebSecurity
@@ -28,8 +29,14 @@ public class SecurityConfig {
                 // VULNERABILIDAD: sin proteccion CSRF
                 .csrf(csrf -> csrf.disable())
                 .cors(cors -> { })
-                // VULNERABILIDAD: sin CSP ni demas cabeceras de seguridad
-                .headers(headers -> { })
+                // DEFENSA (XSS): cabeceras de seguridad para la API y el reporte HTML
+                .headers(headers -> headers
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(
+                                "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"))
+                        .contentTypeOptions(contentType -> { })
+                        .frameOptions(frame -> frame.deny())
+                        .referrerPolicy(referrer -> referrer
+                                .policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER)))
 
                 // Defensa contra fijacion de sesion: si Spring autentica (p. ej. por un filtro),
                 // se cambia el identificador de sesion. El login manual de AuthControlador

@@ -9,6 +9,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
@@ -21,11 +22,13 @@ public class Producto extends BaseEntity {
     @Column(name = "sku", nullable = false, unique = true)
     @NotBlank
     @Size(max = 40)
+    @Pattern(regexp = "^[^<>]*$", message = "El SKU no puede contener caracteres HTML")
     private String sku;
 
     @Column(name = "nombre", nullable = false)
     @NotBlank
     @Size(max = 150)
+    @Pattern(regexp = "^[^<>]*$", message = "El nombre no puede contener caracteres HTML")
     private String nombre;
 
     // DEFENSA (XSS): la descripcion se sanitiza en ProductoServicio antes de

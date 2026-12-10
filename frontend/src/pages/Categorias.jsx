@@ -63,8 +63,7 @@ export default function Categorias() {
             <tr key={c.id}>
               <td>{c.id}</td>
               <td>{c.nombre}</td>
-              {/* VULNERABILIDAD (XSS): la descripcion de la categoria se renderiza como HTML */}
-              <td dangerouslySetInnerHTML={{ __html: c.descripcion ?? '' }} />
+              <td>{c.descripcion ?? ''}</td>
               <td>
                 <button onClick={() => eliminar(c.id)}>Eliminar</button>
               </td>
