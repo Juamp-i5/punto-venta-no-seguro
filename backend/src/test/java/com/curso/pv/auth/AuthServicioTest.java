@@ -1,5 +1,6 @@
 package com.curso.pv.auth;
 
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import com.curso.pv.log.ServicioAuditoria;
 import com.curso.pv.usuario.Usuario;
 import com.curso.pv.usuario.UsuarioConsultasInseguras;
@@ -22,7 +23,7 @@ class AuthServicioTest {
         when(consultas.porUsername("nuevo")).thenReturn(null);
         when(usuarios.save(any(Usuario.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
 
-        AuthServicio servicio = new AuthServicio(usuarios, consultas, auditoria);
+        AuthServicio servicio = new AuthServicio(usuarios, consultas, auditoria, new BCryptPasswordEncoder());
         RegistroRequestDTO datos = new RegistroRequestDTO("nuevo", "clave", null, null);
 
         var respuesta = servicio.registrar(datos, mock(HttpServletRequest.class));
