@@ -8,8 +8,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import jakarta.servlet.http.HttpServletResponse;
-
 import java.util.List;
 import java.util.Map;
 
@@ -29,36 +27,19 @@ public class PagoControlador {
         return servicio.procesar(datos);
     }
 
-    // VULNERABILIDAD: devuelve PAN y CVV de todas las tarjetas
     @GetMapping
-    public List<Pago> listar() {
+    public List<PagoRespuestaDTO> listar() {
         return servicio.listar();
     }
 
     @GetMapping("/venta/{ventaId}")
-    public List<Pago> porVenta(@PathVariable Long ventaId) {
+    public List<PagoRespuestaDTO> porVenta(@PathVariable Long ventaId) {
         return servicio.porVenta(ventaId);
     }
 
-    // VULNERABILIDAD: permite enumerar tarjetas por numero completo
+    // Solo los ultimos 4 digitos: el numero completo no debe viajar en la URL
     @GetMapping("/tarjeta")
-    public List<?> porTarjeta(@RequestParam String numero) {
-        return servicio.porTarjeta(numero);
-    }
-
-    // VULNERABILIDAD: la credencial de la pasarela se "cachea" en una cookie
-    // HttpOnly ("protegida"). No se puede leer con document.cookie desde la pantalla,
-    // pero viaja en claro en la cabecera Set-Cookie: hay que interceptar la respuesta
-    // con un proxy (Burp Suite / ZAP) para capturarla. El cuerpo ya no la devuelve.
-    @GetMapping("/configuracion")
-    public Map<String, Object> configuracion(HttpServletResponse respuesta) {
-        Map<String, Object> cfg = servicio.configuracionPasarela();
-
-        String apiKey = String.valueOf(cfg.remove("apiKey"));
-        // Cookie "protegida": HttpOnly (invisible a JS), sin Secure (viaja en claro).
-        respuesta.addHeader("Set-Cookie",
-                "pv_gw=" + apiKey + "; Path=/; HttpOnly; SameSite=Lax");
-
-        return cfg;
+    public List<PagoRespuestaDTO> porTarjeta(@RequestParam String ultimos4) {
+        return servicio.porTarjeta(ultimos4);
     }
 }
