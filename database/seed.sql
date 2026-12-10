@@ -96,9 +96,8 @@ INSERT INTO pagos (venta_id, metodo, titular, numero_tarjeta, fecha_vencimiento,
 
 -- ------------------------------------------------------------
 -- Auditoria
--- VULNERABILIDAD: se registran passwords y datos de tarjeta en claro
 -- ------------------------------------------------------------
 INSERT INTO auditoria (usuario_id, username, accion, entidad, entidad_id, detalles, ip) VALUES
-  (1, 'admin', 'LOGIN', 'SESION', NULL, '{"username":"admin","password":"admin"}', '127.0.0.1'),
-  (3, 'vendedor', 'LOGIN', 'SESION', NULL, '{"username":"vendedor","password":"vendedor"}', '127.0.0.1'),
-  (1, 'admin', 'LOGOUT', 'SESION', NULL, '{"username":"admin","password":"admin"}', '127.0.0.1');
+  (1, 'admin', 'LOGIN', 'SESION', NULL, '{"username":"admin"}', '127.0.0.1'),
+  (3, 'vendedor', 'LOGIN', 'SESION', NULL, '{"username":"vendedor"}', '127.0.0.1'),
+  (1, 'admin', 'LOGOUT', 'SESION', NULL, '{"username":"admin"}', '127.0.0.1');

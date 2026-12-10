@@ -15,6 +15,7 @@ punto-venta-no-seguro/
 ## Puesta en marcha
 
 ```bash
+cp .env.example .env   # y reemplaza cada CAMBIAR_ME
 docker compose up --build
 ```
 
@@ -22,8 +23,8 @@ docker compose up --build
 |---|---|---|
 | Frontend | http://localhost:5173 | - |
 | Backend API | http://localhost:8080/api/salud | - |
-| Adminer (BD) | http://localhost:8081 | servidor `mysql`, usuario `root`, password `root123` |
-| MySQL (host) | localhost:3307 | `root` / `root123` |
+| Adminer (BD) | http://localhost:8081 | servidor `mysql`, usuario y password de tu `.env` |
+| MySQL (host) | localhost:3307 | las de tu `.env` |
 
 Usuarios sembrados (VULNERABILIDAD: passwords en texto plano):
 - `admin` / `admin` (ADMIN)
@@ -47,10 +48,9 @@ docker compose down -v
 | Clientes | `/api/clientes/*` | CRUD y búsqueda |
 | Punto de venta | `/api/ventas/*` | carrito en sesión, checkout, anulación, facturas |
 | Inventario | `/api/ventas/inventario/*` | entradas, salidas y Kardex |
-| Pagos | `/api/pagos/*` | cobro simulado, consulta por tarjeta |
-| Reportes | `/api/reportes/*` | resumen, ventas, export HTML/CSV, estructura de la BD |
+| Pagos | `/api/pagos/*` | cobro simulado, consulta por los últimos 4 dígitos |
+| Reportes | `/api/reportes/*` | resumen, ventas, export HTML/CSV |
 | Integraciones | `/api/integraciones/*` | consulta y envío de datos a URLs arbitrarias |
-| Configuración | `/api/diagnostico` | variables y secretos del sistema |
 
 Los movimientos quedan registrados en la tabla `auditoria` (VULNERABILIDAD: se
 guarda en texto plano y se inserta directo desde los servicios, sin control de
@@ -70,8 +70,8 @@ cd backend && ./mvnw spring-boot:run
 cd frontend && npm install && npm run dev
 ```
 
-El `.env.example` documenta las credenciales. En esta versión el backend las
-tiene escritas en `application.yml` (VULNERABILIDAD: configuración en código).
+El `.env.example` documenta las variables necesarias; los valores reales van en
+`.env`, que no se versiona (ver `adr/003-manejo-secretos-configuracion.md`).
 
 # Vulnerabilidades típicas que el proyecto tiene:
 - No sanitiza los datos en el envío desde el frontend
