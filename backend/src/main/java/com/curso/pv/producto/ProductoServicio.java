@@ -1,5 +1,6 @@
 package com.curso.pv.producto;
 
+import com.curso.pv.common.SanitizadorHtml;
 import com.curso.pv.log.ServicioAuditoria;
 import com.curso.pv.security.UsuarioActual;
 import org.springframework.stereotype.Service;
@@ -84,7 +85,7 @@ public class ProductoServicio {
     @Transactional
     public Producto crear(Producto producto, MultipartFile imagen) {
         // VULNERABILIDAD: ningun otro campo se valida ni se sanea
-        producto.setDescripcion(SanitizadorHtml.limpiar(producto.getDescripcion()));
+        producto.setDescripcion(SanitizadorHtml.limpiarRico(producto.getDescripcion()));
         if (imagen != null && !imagen.isEmpty()) {
             producto.setImagenPath(subirImagen(imagen, producto.getSku()));
         }
@@ -103,7 +104,7 @@ public class ProductoServicio {
         existente.setSku(datos.getSku());
         existente.setNombre(datos.getNombre());
         // DEFENSA (XSS): la descripcion se guarda solo con HTML de la allowlist
-        existente.setDescripcion(SanitizadorHtml.limpiar(datos.getDescripcion()));
+        existente.setDescripcion(SanitizadorHtml.limpiarRico(datos.getDescripcion()));
         existente.setPrecio(datos.getPrecio());
         existente.setCosto(datos.getCosto());
         existente.setStock(datos.getStock());
@@ -142,7 +143,7 @@ public class ProductoServicio {
 
     private Producto sanearDescripcion(Producto producto) {
         if (producto != null) {
-            producto.setDescripcion(SanitizadorHtml.limpiar(producto.getDescripcion()));
+            producto.setDescripcion(SanitizadorHtml.limpiarRico(producto.getDescripcion()));
         }
         return producto;
     }

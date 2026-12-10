@@ -1,5 +1,6 @@
 package com.curso.pv.venta;
 
+import com.curso.pv.common.SanitizadorHtml;
 import com.curso.pv.log.ServicioAuditoria;
 import com.curso.pv.producto.Producto;
 import com.curso.pv.producto.ProductoRepositorio;
@@ -170,7 +171,8 @@ private final VentaRepositorio ventas;
         if (venta.getUsuarioId() == null) {
             venta.setUsuarioId(usuarioActual.id());
         }
-        venta.setObservaciones((String) datos.get("observaciones"));
+        // DEFENSA (XSS): las observaciones se guardan como texto plano
+        venta.setObservaciones(SanitizadorHtml.aTextoPlano((String) datos.get("observaciones")));
 
         BigDecimal subtotal = BigDecimal.ZERO;
         List<VentaItem> detalles = new ArrayList<>();
@@ -289,7 +291,8 @@ private final VentaRepositorio ventas;
             return null;
         }
         venta.setEstado("ANULADA");
-        venta.setObservaciones(motivo);
+        // DEFENSA (XSS): el motivo de anulacion se guarda como texto plano
+        venta.setObservaciones(SanitizadorHtml.aTextoPlano(motivo));
         Venta guardada = ventas.save(venta);
         auditoria.registrar(usuarioActual.id(), usuarioActual.username(), "ANULAR", "VENTA", id, motivo);
         return guardada;

@@ -1,5 +1,6 @@
 package com.curso.pv.cliente;
 
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -39,12 +40,12 @@ public class ClienteControlador {
     }
 
     @PostMapping
-    public Cliente crear(@RequestBody Cliente cliente) {
+    public Cliente crear(@Valid @RequestBody Cliente cliente) {
         return servicio.crear(cliente);
     }
 
     @PutMapping("/{id}")
-    public Cliente actualizar(@PathVariable Long id, @RequestBody Cliente cliente) {
+    public Cliente actualizar(@PathVariable Long id, @Valid @RequestBody Cliente cliente) {
         return servicio.actualizar(id, cliente);
     }
 

@@ -118,6 +118,22 @@ Respuesta antes del fix: `200` sin cabecera `Content-Security-Policy`. Después 
 
 ---
 
+## Estado de remediación (implementado)
+
+| Caso | Fix aplicado |
+|---|---|
+| 01 · descripción de producto | `SanitizadorHtml` migrado a **OWASP Java HTML Sanitizer** (`com.curso.pv.common.SanitizadorHtml`, allowlist `FORMATTING + BLOCKS + LINKS`). Se aplica en escritura y lectura en `ProductoServicio`. Los sinks `Productos.jsx` / `Dashboard.jsx` se mantienen como HTML rico (único campo con HTML intencional). |
+| 02 · descripción de categoría | Se renderiza como texto (`Categorias.jsx`) + `@Pattern("^[^<>]*$")` en `Categoria` + `@Valid` en el controlador. |
+| 03 · nombre de cliente | Se renderiza como texto (`Clientes.jsx`) + `@Pattern`/`@NotBlank` en `Cliente` + `@Valid`. |
+| 04 · username del header | Se renderiza como texto (`Layout.jsx`) + `@Pattern` de charset seguro en `Usuario` y `RegistroRequestDTO`. |
+| 05 · export HTML de reportes | `ReporteServicio.exportarHtml` escapa todos los valores dinámicos con `HtmlUtils.htmlEscape`. |
+| 06 · observaciones de venta | Se renderiza como texto (`FacturaDetalle.jsx`) y se guarda como texto plano con `SanitizadorHtml.aTextoPlano` en `checkout` y `anular`. Además `VentaItem.descripcion` (derivado de `producto.nombre`) se renderiza como texto y `producto.nombre` queda validado con `@Pattern`. |
+| 07 · falta de CSP | `Content-Security-Policy` + `X-Content-Type-Options` + `Referrer-Policy` + `X-Frame-Options` en `nginx.conf` (SPA) y en `SecurityConfig` (API/reporte HTML). |
+
+Pruebas añadidas: `SanitizadorHtmlTest`, `VentaServicioXssTest`, `ReporteServicioXssTest`, `ClienteValidationTest`, `CategoriaValidationTest`, `AuthRegistroValidationTest`. Las existentes (`ProductoServicioXssTest`) siguen en verde (41 tests en total).
+
+---
+
 Notas:
 
 - Los payloads usan `<img src=x onerror=...>` porque un `<script>` insertado vía `innerHTML` no se ejecuta.

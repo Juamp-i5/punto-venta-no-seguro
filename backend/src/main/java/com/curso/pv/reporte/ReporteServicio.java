@@ -4,6 +4,7 @@ import com.curso.pv.venta.Venta;
 import com.curso.pv.venta.VentaRepositorio;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.util.HtmlUtils;
 
 import javax.sql.DataSource;
 import java.math.BigDecimal;
@@ -87,15 +88,16 @@ public class ReporteServicio {
     }
 
     /**
-     * VULNERABILIDAD: el reporte se construye con concatenacion de strings y se
-     * devuelve como HTML sin escapar. El nombre del filtro allows inyectar
-     * etiquetas y ejecutar scripts en el navegador (XSS).
+     * DEFENSA (XSS): el reporte se construye con concatenacion de strings, pero
+     * los valores dinamicos se escapan con HtmlUtils.htmlEscape para que no
+     * puedan inyectar etiquetas ni ejecutar scripts en el navegador.
      */
     @Transactional(readOnly = true)
     public String exportarHtml(String nombreCliente, String estado) {
         StringBuilder html = new StringBuilder();
         html.append("<h2>Reporte de ventas</h2>");
-        html.append("<p>Filtro: cliente=").append(nombreCliente).append(", estado=").append(estado).append("</p>");
+        html.append("<p>Filtro: cliente=").append(HtmlUtils.htmlEscape(nombreCliente))
+                .append(", estado=").append(HtmlUtils.htmlEscape(estado)).append("</p>");
         html.append("<table border='1'><tr><th>Folio</th><th>Total</th><th>Estado</th></tr>");
 
         String sql = "SELECT folio, total, estado FROM ventas "
@@ -104,12 +106,12 @@ public class ReporteServicio {
              Statement statement = conexion.createStatement();
              ResultSet rs = statement.executeQuery(sql)) {
             while (rs.next()) {
-                html.append("<tr><td>").append(rs.getString("folio")).append("</td>")
-                        .append("<td>").append(rs.getBigDecimal("total")).append("</td>")
-                        .append("<td>").append(rs.getString("estado")).append("</td></tr>");
+                html.append("<tr><td>").append(HtmlUtils.htmlEscape(rs.getString("folio"))).append("</td>")
+                        .append("<td>").append(HtmlUtils.htmlEscape(String.valueOf(rs.getBigDecimal("total")))).append("</td>")
+                        .append("<td>").append(HtmlUtils.htmlEscape(rs.getString("estado"))).append("</td></tr>");
             }
         } catch (Exception error) {
-            html.append("<tr><td colspan='3'>").append(error.getMessage()).append("</td></tr>");
+            html.append("<tr><td colspan='3'>").append(HtmlUtils.htmlEscape(error.getMessage())).append("</td></tr>");
         }
 
         html.append("</table>");
