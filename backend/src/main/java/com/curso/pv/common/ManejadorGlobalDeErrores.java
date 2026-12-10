@@ -1,18 +1,27 @@
 package com.curso.pv.common;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.TypeMismatchException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import java.io.PrintWriter;
-import java.io.StringWriter;
 import java.util.HashMap;
 import java.util.Map;
 
-// VULNERABILIDAD: devuelve el stack trace completo y la clase de la excepcion al cliente
+// Al cliente solo se le devuelve un mensaje generico y el codigo HTTP correcto;
+// el detalle tecnico (clase, mensaje y stack trace) se queda en el log del servidor.
 @RestControllerAdvice
 public class ManejadorGlobalDeErrores {
+
+    private static final Logger log = LoggerFactory.getLogger(ManejadorGlobalDeErrores.class);
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> manejarValidacion(MethodArgumentNotValidException excepcion) {
@@ -24,16 +33,28 @@ public class ManejadorGlobalDeErrores {
         return ResponseEntity.badRequest().body(respuesta);
     }
 
-    @ExceptionHandler(Exception.class)
-    public Map<String, Object> manejar(Exception excepcion) {
-        StringWriter buffer = new StringWriter();
-        excepcion.printStackTrace(new PrintWriter(buffer));
+    // Mismo mensaje si falla el usuario o la contrasena, para no revelar que cuentas existen
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<Map<String, Object>> manejarAutenticacion(AuthenticationException excepcion) {
+        return responder(HttpStatus.UNAUTHORIZED, "Usuario o contraseña incorrectos");
+    }
 
-        Map<String, Object> respuesta = new HashMap<>();
-        respuesta.put("error", excepcion.getClass().getName());
-        respuesta.put("mensaje", excepcion.getMessage());
-        respuesta.put("stackTrace", buffer.toString());
-        respuesta.put("causa", excepcion.getCause() != null ? excepcion.getCause().toString() : null);
-        return respuesta;
+    @ExceptionHandler({HttpMessageNotReadableException.class, TypeMismatchException.class})
+    public ResponseEntity<Map<String, Object>> manejarPeticionInvalida(Exception excepcion) {
+        return responder(HttpStatus.BAD_REQUEST, "Petición inválida");
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<Map<String, Object>> manejar(Exception excepcion) {
+        // Errores propios de Spring MVC (404, 405, parametro faltante...): conservan su codigo
+        if (excepcion instanceof ErrorResponse error && error.getStatusCode().is4xxClientError()) {
+            return responder(error.getStatusCode(), "Petición inválida");
+        }
+        log.error("Error no controlado", excepcion);
+        return responder(HttpStatus.INTERNAL_SERVER_ERROR, "Ocurrió un error interno");
+    }
+
+    private ResponseEntity<Map<String, Object>> responder(HttpStatusCode estado, String mensaje) {
+        return ResponseEntity.status(estado).body(Map.of("error", mensaje));
     }
 }
