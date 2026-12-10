@@ -25,12 +25,12 @@ public record PagoRespuestaDTO(
                 pago.getReferencia(), pago.getProcesadoEn());
     }
 
-    /** Deja visibles solo los ultimos 4 digitos; los valores cortos se ocultan por completo. */
+    /** En la base solo estan los ultimos 4 digitos; se muestran como "**** 1234". */
     static String enmascarar(String numero) {
         if (numero == null || numero.isBlank()) {
             return null;
         }
         String digitos = numero.replaceAll("\\D", "");
-        return digitos.length() < 12 ? "****" : "**** " + digitos.substring(digitos.length() - 4);
+        return digitos.length() < 4 ? "****" : "**** " + digitos.substring(digitos.length() - 4);
     }
 }

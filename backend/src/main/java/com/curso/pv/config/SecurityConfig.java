@@ -1,6 +1,6 @@
 package com.curso.pv.config;
 
-import com.curso.pv.security.CodificadorEnClaro;
+import com.curso.pv.security.Autoridades;
 import com.curso.pv.security.UsuariosDetailsService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -12,6 +12,8 @@ import org.springframework.security.config.annotation.authentication.configurati
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
@@ -48,12 +50,30 @@ public class SecurityConfig {
                 // VULNERABILIDAD: se reutiliza la sesion existente sin validar su origen
                 .securityContext(contexto -> contexto.securityContextRepository(contextoRepositorio))
 
-                // La API solo es accesible con una sesion de VENDEDOR o ADMIN.
+                // RBAC en el servidor: la API pide sesion y ademas el rol adecuado.
+                // Las reglas se evaluan en orden; la primera que coincide decide.
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/registro").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/salud").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers("/api/**").hasAnyAuthority("ROL_ADMIN", "ROL_VENDEDOR")
+
+                        // Solo ADMIN: administracion de usuarios, reportes, integraciones,
+                        // anular ventas y mantener el catalogo
+                        .requestMatchers("/api/usuarios/**").hasAuthority(Autoridades.ADMIN)
+                        .requestMatchers(HttpMethod.GET, "/api/reportes/resumen")
+                                .hasAnyAuthority(Autoridades.ADMIN, Autoridades.VENDEDOR)
+                        .requestMatchers("/api/reportes/**").hasAuthority(Autoridades.ADMIN)
+                        .requestMatchers("/api/integraciones/**").hasAuthority(Autoridades.ADMIN)
+                        .requestMatchers(HttpMethod.POST, "/api/ventas/*/anular").hasAuthority(Autoridades.ADMIN)
+                        .requestMatchers(HttpMethod.POST, "/api/productos/**", "/api/categorias/**")
+                                .hasAuthority(Autoridades.ADMIN)
+                        .requestMatchers(HttpMethod.PUT, "/api/productos/**", "/api/categorias/**")
+                                .hasAuthority(Autoridades.ADMIN)
+                        .requestMatchers(HttpMethod.DELETE, "/api/productos/**", "/api/categorias/**",
+                                "/api/clientes/**").hasAuthority(Autoridades.ADMIN)
+
+                        // ADMIN y VENDEDOR: vender, cobrar, consultar catalogo y clientes
+                        .requestMatchers("/api/**").hasAnyAuthority(Autoridades.ADMIN, Autoridades.VENDEDOR)
                         .anyRequest().permitAll())
                 .exceptionHandling(excepciones -> excepciones
                         .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
@@ -78,10 +98,16 @@ public class SecurityConfig {
     }
 
     @Bean
-    public DaoAuthenticationProvider proveedorDeAutenticacion(UsuariosDetailsService detailsService) {
+    public PasswordEncoder codificadorDeContrasenas() {
+        // ADR 002: hash BCrypt con sal por usuario; nunca se guarda ni se compara en claro
+        return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    public DaoAuthenticationProvider proveedorDeAutenticacion(UsuariosDetailsService detailsService,
+                                                              PasswordEncoder codificador) {
         DaoAuthenticationProvider proveedor = new DaoAuthenticationProvider(detailsService);
-        // VULNERABILIDAD: comparacion de contrasenas en texto plano
-        proveedor.setPasswordEncoder(new CodificadorEnClaro());
+        proveedor.setPasswordEncoder(codificador);
         return proveedor;
     }
 

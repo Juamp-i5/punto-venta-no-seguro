@@ -17,7 +17,7 @@ USE punto_venta;
 CREATE TABLE IF NOT EXISTS usuarios (
   id            BIGINT AUTO_INCREMENT PRIMARY KEY,
   username      VARCHAR(50)  NOT NULL UNIQUE,
-  password      VARCHAR(255) NOT NULL COMMENT 'VULNERABILIDAD: se guardara en texto plano o MD5',
+  password      VARCHAR(255) NOT NULL COMMENT 'Hash BCrypt (ADR 002)',
   nombre        VARCHAR(100) NOT NULL,
   email         VARCHAR(120),
   rol           VARCHAR(20)  NOT NULL DEFAULT 'VENDEDOR' COMMENT 'ADMIN | VENDEDOR',
@@ -118,14 +118,14 @@ CREATE TABLE IF NOT EXISTS venta_items (
 
 -- ------------------------------------------------------------
 -- pagos (pasarela simulada)
--- VULNERABILIDAD: datos de tarjeta en claro, sin cifrado en reposo
+-- Solo se guardan los ultimos 4 digitos de la tarjeta (nunca el PAN ni el CVV)
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS pagos (
   id                BIGINT AUTO_INCREMENT PRIMARY KEY,
   venta_id          BIGINT NOT NULL,
   metodo            VARCHAR(30) NOT NULL DEFAULT 'TARJETA' COMMENT 'TARJETA | EFECTIVO | TRANSFERENCIA',
   titular           VARCHAR(120),
-  numero_tarjeta    VARCHAR(25)  COMMENT 'PAN completo en claro',
+  numero_tarjeta    VARCHAR(4)   COMMENT 'Solo los ultimos 4 digitos',
   fecha_vencimiento VARCHAR(10),
   monto             DECIMAL(12,2) NOT NULL DEFAULT 0.00,
   estado            VARCHAR(30) NOT NULL DEFAULT 'APROBADO',

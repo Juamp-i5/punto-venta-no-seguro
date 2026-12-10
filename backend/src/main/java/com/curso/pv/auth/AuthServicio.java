@@ -5,6 +5,7 @@ import com.curso.pv.usuario.Usuario;
 import com.curso.pv.usuario.UsuarioConsultasInseguras;
 import com.curso.pv.usuario.UsuarioRepositorio;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,13 +18,16 @@ public class AuthServicio {
     private final UsuarioRepositorio usuarios;
     private final UsuarioConsultasInseguras consultas;
     private final ServicioAuditoria auditoria;
+    private final PasswordEncoder codificador;
 
     public AuthServicio(UsuarioRepositorio usuarios,
                         UsuarioConsultasInseguras consultas,
-                        ServicioAuditoria auditoria) {
+                        ServicioAuditoria auditoria,
+                        PasswordEncoder codificador) {
         this.usuarios = usuarios;
         this.consultas = consultas;
         this.auditoria = auditoria;
+        this.codificador = codificador;
     }
 
     @Transactional
@@ -41,8 +45,8 @@ public class AuthServicio {
 
         Usuario usuario = new Usuario();
         usuario.setUsername(username);
-        // VULNERABILIDAD: password en texto plano
-        usuario.setPassword(datos.password());
+        // Se guarda solo el hash BCrypt (ADR 002)
+        usuario.setPassword(codificador.encode(datos.password()));
         usuario.setNombre(datos.nombre() != null ? datos.nombre() : username);
         usuario.setEmail(datos.email());
         usuario.setRol("VENDEDOR");

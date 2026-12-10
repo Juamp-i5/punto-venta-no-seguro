@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import cliente from '../api/client'
+import { useAuth } from '../auth/ContextoAuth.jsx'
 
 export default function Productos() {
+  // Solo se ocultan botones; quien decide es el servidor (RBAC en SecurityConfig)
+  const { esAdmin } = useAuth()
   const [productos, setProductos] = useState([])
   const [texto, setTexto] = useState('')
   const [rango, setRango] = useState({ minimo: '', maximo: '' })
@@ -47,7 +50,7 @@ export default function Productos() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <h1>Productos</h1>
-        <Link to="/productos/nuevo">+ Nuevo producto</Link>
+        {esAdmin() && <Link to="/productos/nuevo">+ Nuevo producto</Link>}
       </div>
 
       <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
@@ -86,14 +89,22 @@ export default function Productos() {
               <td>{p.precio}</td>
               <td>{p.stock}</td>
               <td>
-                <Link to={`/productos/${p.id}/editar`}>Editar</Link>
-                {' | '}
+                {esAdmin() && (
+                  <>
+                    <Link to={`/productos/${p.id}/editar`}>Editar</Link>
+                    {' | '}
+                  </>
+                )}
                 {/* VULNERABILIDAD: enlace sin noopener */}
                 <a href={`/api/productos/${p.id}`} target="_blank">
                   Ver API
                 </a>
-                {' | '}
-                <button onClick={() => eliminar(p.id)}>Eliminar</button>
+                {esAdmin() && (
+                  <>
+                    {' | '}
+                    <button onClick={() => eliminar(p.id)}>Eliminar</button>
+                  </>
+                )}
               </td>
             </tr>
           ))}
