@@ -272,10 +272,12 @@ class DatosSensiblesTest {
                 new com.curso.pv.integracion.IntegracionControlador(
                         new com.curso.pv.integracion.IntegracionServicio())).build();
 
-        integraciones.perform(get("/api/integraciones/verificar-host")
-                        .param("host", "127.0.0.1").param("puerto", "1"))
-                .andExpect(jsonPath("$.abierto").value(false))
-                .andExpect(jsonPath("$.error").value("No se pudo completar la consulta"));
+        // /verificar-host se elimino (reporte SSRF); se usa /consultar-url contra un puerto interno cerrado
+        integraciones.perform(post("/api/integraciones/consultar-url")
+                        .param("url", "http://127.0.0.1:1/"))
+                .andExpect(jsonPath("$.estado").value("RECHAZADO"))
+                .andExpect(jsonPath("$.error").value("Destino no permitido"))
+                .andExpect(content().string(not(containsString("Connection refused"))));
     }
 
     private String auditado() {
