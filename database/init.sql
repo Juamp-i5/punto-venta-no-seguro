@@ -173,7 +173,5 @@ CREATE TABLE IF NOT EXISTS auditoria (
   INDEX idx_auditoria_fecha (registrado_en)
 ) ENGINE=InnoDB;
 
--- VULNERABILIDAD: cuenta con privilegios amplios adicional
-CREATE USER IF NOT EXISTS 'app'@'%' IDENTIFIED BY 'app123';
-GRANT ALL PRIVILEGES ON punto_venta.* TO 'app'@'%';
-FLUSH PRIVILEGES;
+-- El usuario de la aplicacion lo crea la imagen de MySQL con MYSQL_USER y
+-- MYSQL_PASSWORD, que salen de .env (ADR 003).
