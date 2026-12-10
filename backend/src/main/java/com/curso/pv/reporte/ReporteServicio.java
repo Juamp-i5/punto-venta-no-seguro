@@ -98,8 +98,8 @@ public class ReporteServicio {
     public String exportarHtml(String nombreCliente, String estado) {
         StringBuilder html = new StringBuilder();
         html.append("<h2>Reporte de ventas</h2>");
-        html.append("<p>Filtro: cliente=").append(HtmlUtils.htmlEscape(nombreCliente))
-                .append(", estado=").append(HtmlUtils.htmlEscape(estado)).append("</p>");
+        html.append("<p>Filtro: cliente=").append(nombreCliente == null ? "" : HtmlUtils.htmlEscape(nombreCliente))
+                .append(", estado=").append(estado == null ? "" : HtmlUtils.htmlEscape(estado)).append("</p>");
         html.append("<table border='1'><tr><th>Folio</th><th>Total</th><th>Estado</th></tr>");
 
         String sql = "SELECT folio, total, estado FROM ventas "
@@ -114,7 +114,7 @@ public class ReporteServicio {
             }
         } catch (Exception error) {
             log.error("Error al exportar el reporte a HTML", error);
-            html.append("<tr><td colspan='3'>").append(HtmlUtils.htmlEscape(error.getMessage())).append("</td></tr>");
+            html.append("<tr><td colspan='3'>").append(ERROR_GENERICO).append("</td></tr>");
         }
 
         html.append("</table>");

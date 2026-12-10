@@ -27,6 +27,17 @@ class ReporteServicioXssTest {
         assertTrue(html.contains("&lt;img"));
     }
 
+    @Test
+    void exportarHtmlSoportaNombreClienteYEstadoNulos() throws Exception {
+        DataSource dataSource = dataSourceVacio();
+        ReporteServicio servicio = new ReporteServicio(mock(VentaRepositorio.class), dataSource);
+
+        String html = servicio.exportarHtml(null, null);
+
+        assertTrue(html.contains("cliente="));
+        assertTrue(html.contains("estado="));
+    }
+
     private static DataSource dataSourceVacio() throws Exception {
         Connection conexion = mock(Connection.class);
         Statement statement = mock(Statement.class);
