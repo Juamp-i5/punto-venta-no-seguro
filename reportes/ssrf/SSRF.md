@@ -35,6 +35,8 @@ Respuesta: `200` · `{"estado":"OK","contenido":"...<title>Login - Adminer</titl
 
 Respuesta: `200` · `{"estado":"OK","contenido":"...<title>Login - Adminer</title>..."}`
 
+**Corregido** en el PR `fix/ssrf` (proyecto final): `enviarPost()` usa la misma validación `destinoPermitido()` antes de enviar; ahora responde `{"estado":"RECHAZADO","error":"Destino no permitido"}` y no llega al servicio interno.
+
 ## 03 · `/verificar-host` escanea puertos internos
 
 | | |
@@ -50,3 +52,13 @@ Respuesta: `200` · `{"estado":"OK","contenido":"...<title>Login - Adminer</titl
 ```
 
 Respuesta: `3306` → `{"abierto":false,"error":"Status code '-1' should be a three-digit positive integer"}` (abierto: respondió algo que no es HTTP) · `3399` → `{"abierto":false,"error":"I/O error ... Connection refused"}` (cerrado)
+
+**Corregido** en el PR `fix/ssrf` (proyecto final): se eliminó el endpoint, porque no tenía uso de negocio y solo servía para escanear la red interna. El servidor ya no hace ninguna petición.
+
+## Pruebas
+
+`backend/src/test/java/com/curso/pv/integracion/IntegracionSsrfTest.java`:
+
+- `rechazaUrlInternaYNoDevuelveSuContenido` (01)
+- `enviarRechazaUrlInternaYNoLlegaAlServicio` (02)
+- `verificarHostYaNoExiste` (03)
