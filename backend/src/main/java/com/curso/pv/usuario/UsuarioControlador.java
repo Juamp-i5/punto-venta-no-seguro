@@ -1,5 +1,6 @@
 package com.curso.pv.usuario;
 
+import org.springframework.http.HttpStatus;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -10,8 +11,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/usuarios")
@@ -58,8 +61,12 @@ public class UsuarioControlador {
     }
 
     @PostMapping("/{id}/password")
-    public void cambiarPassword(@PathVariable Long id, @RequestParam String password) {
-        // VULNERABILIDAD: la contrasena viaja por la URL y queda en los access logs
+    public void cambiarPassword(@PathVariable Long id, @RequestBody Map<String, String> datos) {
+        // En el cuerpo y no en la URL, para que no quede en los access logs
+        String password = datos.get("password");
+        if (password == null || password.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
         servicio.cambiarPassword(id, password);
     }
 }

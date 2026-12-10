@@ -4,7 +4,6 @@ import cliente from '../api/client'
 export default function Reportes() {
   const [ventas, setVentas] = useState([])
   const [resumen, setResumen] = useState(null)
-  const [tablas, setTablas] = useState([])
   const [filtros, setFiltros] = useState({ desde: '2000-01-01', hasta: '2099-12-31', estado: 'COMPLETADA' })
   const [url, setUrl] = useState('http://169.254.169.254/latest/meta-data/')
   const [salida, setSalida] = useState(null)
@@ -22,8 +21,6 @@ export default function Reportes() {
       setError(e.response?.data ?? e.message)
     }
   }
-
-  const verEstructura = () => cliente.get('/reportes/base-datos').then((r) => setTablas(r.data))
 
   const exportar = async (formato) => {
     const ruta = formato === 'html' ? '/reportes/exportar/html' : '/reportes/exportar/csv'
@@ -93,12 +90,6 @@ export default function Reportes() {
             ))}
           </tbody>
         </table>
-      </section>
-
-      <section>
-        <h2>Estructura de la base de datos</h2>
-        <button onClick={verEstructura}>Ver tablas</button>
-        {tablas.length > 0 && <pre>{JSON.stringify(tablas, null, 2)}</pre>}
       </section>
 
       <section>
