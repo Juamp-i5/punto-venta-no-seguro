@@ -1,9 +1,7 @@
 package com.curso.pv.config;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.web.bind.annotation.GetMapping;
 
-import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -13,17 +11,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class ConfiguracionEliminadaTest {
 
     @Test
-    void noExisteNingunEndpointDeConfiguracion() {
-        for (Method metodo : ConfiguracionControlador.class.getDeclaredMethods()) {
-            GetMapping mapeo = metodo.getAnnotation(GetMapping.class);
-            if (mapeo == null) {
-                continue;
-            }
-            for (String ruta : mapeo.value()) {
-                assertFalse(ruta.startsWith("/configuracion"),
-                        "Todavia existe el endpoint /api" + ruta);
-            }
-        }
+    void noExisteElControladorQueVolcabaLaConfiguracion() {
+        assertFalse(Files.exists(Path.of("src/main/java/com/curso/pv/config/ConfiguracionControlador.java")),
+                "Todavia existe el controlador de /api/configuracion y /api/diagnostico");
     }
 
     @Test

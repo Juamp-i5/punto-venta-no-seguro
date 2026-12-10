@@ -7,11 +7,10 @@ services:
     container_name: pv-mysql
     restart: unless-stopped
     environment:
-      # VULNERABILIDAD: usuario root con password debil
-      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Falta en .env}
       MYSQL_DATABASE: punto_venta
-      MYSQL_USER: app
-      MYSQL_PASSWORD: app123
+      MYSQL_USER: ${MYSQL_APP_USER:?Falta en .env}
+      MYSQL_PASSWORD: ${MYSQL_APP_PASSWORD:?Falta en .env}
     command: >
       --local-infile=1
       --log-bin-trust-function-creators=1
@@ -23,7 +22,7 @@ services:
       - ./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
       - ./database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot123"]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p\"$$MYSQL_ROOT_PASSWORD\""]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -43,7 +42,7 @@ services:
     environment:
       DB_USER: ${DB_USER:?Falta en .env}
       DB_PASSWORD: ${DB_PASSWORD:?Falta en .env}
-      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL:-jdbc:mysql://mysql:3306/punto_venta?useSSL=false&allowPublicKeyRetrieval=true}
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL:-jdbc:mysql://mysql:3306/punto_venta?sslMode=REQUIRED}
       PASARELA_API_KEY: ${PASARELA_API_KEY:?Falta en .env}
       PASARELA_SECRET: ${PASARELA_SECRET:?Falta en .env}
       JWT_SECRET: ${JWT_SECRET:?Falta en .env}

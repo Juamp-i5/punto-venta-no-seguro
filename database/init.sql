@@ -157,18 +157,7 @@ CREATE TABLE IF NOT EXISTS movimientos_inventario (
 ) ENGINE=InnoDB;
 
 -- ------------------------------------------------------------
--- configuracion (VULNERABILIDAD: claves de API en tabla sin cifrar)
--- ------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS configuracion (
-  id          BIGINT AUTO_INCREMENT PRIMARY KEY,
-  clave       VARCHAR(80) NOT NULL UNIQUE,
-  valor       TEXT COMMENT 'VULNERABILIDAD: secretos en claro, endpoint que la expone',
-  categoria   VARCHAR(40) NOT NULL DEFAULT 'GENERAL',
-  actualizado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB;
-
--- ------------------------------------------------------------
--- auditoria (VULNERABILIDAD: se registran passwords y datos de tarjeta)
+-- auditoria
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS auditoria (
   id          BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -177,14 +166,12 @@ CREATE TABLE IF NOT EXISTS auditoria (
   accion      VARCHAR(80) NOT NULL,
   entidad     VARCHAR(50),
   entidad_id  BIGINT,
-  detalles    TEXT COMMENT 'VULNERABILIDAD: payload completo sin sanear',
+  detalles    TEXT,
   ip          VARCHAR(45),
   registrado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_auditoria_usuario (usuario_id),
   INDEX idx_auditoria_fecha (registrado_en)
 ) ENGINE=InnoDB;
 
--- VULNERABILIDAD: cuenta con privilegios amplios adicional
-CREATE USER IF NOT EXISTS 'app'@'%' IDENTIFIED BY 'app123';
-GRANT ALL PRIVILEGES ON punto_venta.* TO 'app'@'%';
-FLUSH PRIVILEGES;
+-- El usuario de la aplicacion lo crea la imagen de MySQL con MYSQL_USER y
+-- MYSQL_PASSWORD, que salen de .env (ADR 003).

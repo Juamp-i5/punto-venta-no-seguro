@@ -16,9 +16,7 @@ export default function Login() {
       await login(form.username, form.password)
       navegar('/')
     } catch (e) {
-      // VULNERABILIDAD: se muestra el detalle crudo devuelto por el servidor
-      const detalle = e.response?.data
-      setError(typeof detalle === 'string' ? detalle : JSON.stringify(detalle, null, 2))
+      setError(e.response?.data?.error ?? 'No se pudo iniciar sesion')
     }
   }
 
@@ -52,14 +50,6 @@ export default function Login() {
         <p>
           No tenes cuenta? <Link to="/registro">Registrate</Link>
         </p>
-
-        <details>
-          <summary>Usuarios de prueba</summary>
-          <ul>
-            <li>admin / admin</li>
-            <li>vendedor / vendedor</li>
-          </ul>
-        </details>
       </form>
     </div>
   )
