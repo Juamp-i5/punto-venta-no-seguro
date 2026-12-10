@@ -7,6 +7,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
+import java.util.Objects;
+
 /**
  * Acceso al usuario de la sesion actual.
  *
@@ -53,15 +55,12 @@ public class UsuarioActual {
     }
 
     /**
-     * VULNERABILIDAD (BAC / IDOR): el identificador de usuario se toma del cuerpo
-     * de la peticion sin contrastarlo con la sesion, lo que permite atribuir
-     * operaciones a cualquier otro usuario o consultar sus datos.
+     * Defensa BOLA: el usuario de la sesion puede acceder a un objeto si es ADMIN
+     * o si es su dueno. El dueno se compara con el id de la sesion, nunca con un
+     * id que venga en la peticion.
      */
-    public Long usuarioForzado(Long idSolicitado) {
-        if (idSolicitado != null) {
-            return idSolicitado;
-        }
-        return id();
+    public boolean puedeAcceder(Long duenoId) {
+        return esAdmin() || (duenoId != null && Objects.equals(duenoId, id()));
     }
 
     public HttpSession sesionActual(jakarta.servlet.http.HttpServletRequest request) {

@@ -7,10 +7,12 @@ import com.curso.pv.producto.ProductoRepositorio;
 import com.curso.pv.security.UsuarioActual;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -153,7 +155,7 @@ private final VentaRepositorio ventas;
         Venta venta = new Venta();
         venta.setFolio(generarFolio());
 
-        // VULNERABILIDAD (BAC): el clienteId y el usuarioId los elige el atacante
+        // El cliente de la venta si se elige en la peticion; el vendedor no (ver abajo)
         Object clienteId = datos.get("clienteId");
         if (clienteId != null) {
             try {
@@ -161,16 +163,8 @@ private final VentaRepositorio ventas;
             } catch (NumberFormatException ignored) {
             }
         }
-        Object usuarioId = datos.get("usuarioId");
-        if (usuarioId != null) {
-            try {
-                venta.setUsuarioId(Long.valueOf(usuarioId.toString()));
-            } catch (NumberFormatException ignored) {
-            }
-        }
-        if (venta.getUsuarioId() == null) {
-            venta.setUsuarioId(usuarioActual.id());
-        }
+        // Defensa BOLA: el vendedor siempre es el de la sesion; un usuarioId en la peticion se ignora
+        venta.setUsuarioId(usuarioActual.id());
         // DEFENSA (XSS): las observaciones se guardan como texto plano
         venta.setObservaciones(SanitizadorHtml.aTextoPlano((String) datos.get("observaciones")));
 
@@ -256,40 +250,61 @@ private final VentaRepositorio ventas;
         movimientos.save(movimiento);
     }
 
+    // Defensa BOLA: el ADMIN ve todas las ventas; el VENDEDOR solo las suyas
     @Transactional(readOnly = true)
     public List<Venta> listar() {
-        return ventas.findAll();
+        return usuarioActual.esAdmin() ? ventas.findAll() : ventas.findByUsuarioId(usuarioActual.id());
     }
 
-    // VULNERABILIDAD (SQLi + BAC): cualquiera puede consultar cualquier venta por id
     @Transactional(readOnly = true)
     public Venta obtener(Long id) {
-        return ventas.findById(id).orElse(null);
+        return ventaVisible(id);
     }
 
     @Transactional(readOnly = true)
     public List<VentaItem> itemsDe(Long ventaId) {
+        ventaVisible(ventaId);
         return items.porVenta(ventaId);
+    }
+
+    /**
+     * Devuelve la venta solo si el usuario de la sesion es su dueno o ADMIN.
+     * Si no existe o es ajena responde 404: asi no se revela que el id existe.
+     */
+    private Venta ventaVisible(Long id) {
+        Venta venta = id == null ? null : ventas.findById(id).orElse(null);
+        if (venta == null || !usuarioActual.puedeAcceder(venta.getUsuarioId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return venta;
     }
 
     @Transactional(readOnly = true)
     public List<?> buscar(String estado, String desde) {
         // VULNERABILIDAD: los filtros se concatenan en la consulta nativa
-        return consultasVenta.buscar(estado, desde != null && !desde.isBlank() ? desde : "2000-01-01 00:00:00");
+        List<?> resultado = consultasVenta.buscar(estado, desde != null && !desde.isBlank() ? desde : "2000-01-01 00:00:00");
+        if (usuarioActual.esAdmin()) {
+            return resultado;
+        }
+        // Defensa BOLA: el VENDEDOR solo ve sus ventas en la busqueda
+        Long propio = usuarioActual.id();
+        return resultado.stream()
+                .filter(fila -> fila instanceof Venta venta && propio != null && propio.equals(venta.getUsuarioId()))
+                .toList();
     }
 
     @Transactional(readOnly = true)
     public List<Venta> porCliente(Long clienteId) {
-        return ventas.findByClienteId(clienteId);
+        // Defensa BOLA: el VENDEDOR solo ve las compras del cliente que el mismo atendio
+        return usuarioActual.esAdmin()
+                ? ventas.findByClienteId(clienteId)
+                : ventas.findByClienteIdAndUsuarioId(clienteId, usuarioActual.id());
     }
 
-    // VULNERABILIDAD (BAC): cualquier usuario puede anular una venta ajena
     @Transactional
     public Venta anular(Long id, String motivo) {
-        Venta venta = ventas.findById(id).orElse(null);
-        if (venta == null) {
-            return null;
-        }
+        // Defensa BOLA: solo el dueno de la venta o un ADMIN puede anularla
+        Venta venta = ventaVisible(id);
         venta.setEstado("ANULADA");
         // DEFENSA (XSS): el motivo de anulacion se guarda como texto plano
         venta.setObservaciones(SanitizadorHtml.aTextoPlano(motivo));
