@@ -23,7 +23,7 @@ public class VentaItem extends BaseEntity {
     @Column(name = "cantidad", nullable = false)
     private Integer cantidad = 1;
 
-    // VULNERABILIDAD: el precio unitario lo fija el cliente, no la base de datos
+    // Precio unitario tomado de la base de datos al momento de la venta
     @Column(name = "precio_unit", nullable = false)
     private BigDecimal precioUnit = BigDecimal.ZERO;
 

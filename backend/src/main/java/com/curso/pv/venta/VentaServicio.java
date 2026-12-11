@@ -1,19 +1,5 @@
 package com.curso.pv.venta;
 
-import com.curso.pv.common.SanitizadorHtml;
-import com.curso.pv.log.ServicioAuditoria;
-import com.curso.pv.producto.Producto;
-import com.curso.pv.producto.ProductoRepositorio;
-import com.curso.pv.security.UsuarioActual;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpSession;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
-import org.springframework.web.server.ResponseStatusException;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -21,6 +7,22 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.curso.pv.common.SanitizadorHtml;
+import com.curso.pv.log.ServicioAuditoria;
+import com.curso.pv.producto.Producto;
+import com.curso.pv.producto.ProductoRepositorio;
+import com.curso.pv.security.UsuarioActual;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 
 @Service
 public class VentaServicio {
@@ -78,20 +80,19 @@ private final VentaRepositorio ventas;
         request.getSession(true).setAttribute("carrito", new ArrayList<>());
     }
 
-    /**
-     * VULNERABILIDAD: al agregar al carrito se guarda el precio que envia el
-     * cliente, sin contrastarlo con el precio real del producto en la base.
-     */
-    @SuppressWarnings("unchecked")
     public List<Map<String, Object>> agregarAlCarrito(Long productoId, Integer cantidad,
-                                                       BigDecimal precioCliente, HttpServletRequest request) {
+                                                       HttpServletRequest request) {
         List<Map<String, Object>> carrito = carritoDe(request);
 
+        Producto producto = productoDisponible(productoId);
+        validarCantidad(producto, cantidadEnCarrito(carrito, productoId) + validarPositiva(cantidad));
+
+        BigDecimal precioUnit = producto.getPrecio();
         Map<String, Object> linea = new HashMap<>();
         linea.put("productoId", productoId);
         linea.put("cantidad", cantidad);
-        linea.put("precioUnit", precioCliente);
-        linea.put("subtotal", precioCliente.multiply(BigDecimal.valueOf(cantidad)));
+        linea.put("precioUnit", precioUnit);
+        linea.put("subtotal", precioUnit.multiply(BigDecimal.valueOf(cantidad)));
         carrito.add(linea);
 
         auditoria.registrar(usuarioActual.id(), usuarioActual.username(), "AGREGAR_CARRITO", "PRODUCTO",
@@ -116,32 +117,59 @@ private final VentaRepositorio ventas;
             return carrito;
         }
         Map<String, Object> linea = carrito.get(indice);
+        Long productoId = Long.valueOf(String.valueOf(linea.get("productoId")));
+        Producto producto = productoDisponible(productoId);
+        int cantidadAnterior = aEntero(linea.get("cantidad"));
+        int totalConCambio = cantidadEnCarrito(carrito, productoId) - cantidadAnterior + cantidad;
+        validarCantidad(producto, totalConCambio);
+
+        BigDecimal precioUnit = producto.getPrecio();
         linea.put("cantidad", cantidad);
-        Object precioObj = linea.get("precioUnit");
-        BigDecimal precioUnit = BigDecimal.ZERO;
-        if (precioObj instanceof BigDecimal) {
-            precioUnit = (BigDecimal) precioObj;
-        } else if (precioObj != null) {
-            try {
-                precioUnit = new BigDecimal(String.valueOf(precioObj));
-            } catch (Exception ignored) {
-                precioUnit = BigDecimal.ZERO;
-            }
-        }
+        linea.put("precioUnit", precioUnit);
         linea.put("subtotal", precioUnit.multiply(BigDecimal.valueOf(cantidad.longValue())));
         return carrito;
+    }
+
+    private Producto productoDisponible(Long productoId) {
+        Producto producto = productoId == null ? null : productos.findById(productoId).orElse(null);
+        if (producto == null || Boolean.FALSE.equals(producto.getActivo())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Producto no disponible");
+        }
+        return producto;
+    }
+
+    private int validarPositiva(Integer cantidad) {
+        if (cantidad == null || cantidad <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La cantidad debe ser mayor a 0");
+        }
+        return cantidad;
+    }
+
+    private void validarCantidad(Producto producto, int cantidadTotal) {
+        int stock = producto.getStock() == null ? 0 : producto.getStock();
+        if (cantidadTotal > stock) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Stock insuficiente");
+        }
+    }
+
+    private int cantidadEnCarrito(List<Map<String, Object>> carrito, Long productoId) {
+        int total = 0;
+        for (Map<String, Object> linea : carrito) {
+            if (String.valueOf(productoId).equals(String.valueOf(linea.get("productoId")))) {
+                total += aEntero(linea.get("cantidad"));
+            }
+        }
+        return total;
+    }
+
+    private int aEntero(Object valor) {
+        return valor instanceof Integer i ? i : Integer.parseInt(String.valueOf(valor));
     }
 
     // ------------------------------------------------------------------
     // Checkout
     // ------------------------------------------------------------------
 
-    /**
-     * VULNERABILIDAD (manipulacion de precios): el total se recalcula usando el
-     * precio y el descuento que llegan en el cuerpo de la peticion, por lo que
-     * un cliente puede comprar productos a cualquier precio o con total 0.
-     * Tampoco se valida el stock disponible.
-     */
     @Transactional
     public Map<String, Object> checkout(Map<String, Object> datos, HttpServletRequest request) {
         List<Map<String, Object>> carrito = carritoDe(request);
@@ -172,22 +200,19 @@ private final VentaRepositorio ventas;
         List<VentaItem> detalles = new ArrayList<>();
 
         for (Map<String, Object> linea : carrito) {
-            Object precio = linea.get("precioUnit");
-            BigDecimal precioUnit = precio instanceof BigDecimal bd
-                    ? bd
-                    : new BigDecimal(String.valueOf(precio));
-            Object cantidad = linea.get("cantidad");
-            int cant = cantidad instanceof Integer i ? i : Integer.parseInt(String.valueOf(cantidad));
             Long productoId = Long.valueOf(String.valueOf(linea.get("productoId")));
+            int cant = aEntero(linea.get("cantidad"));
+
+            Producto producto = productoDisponible(productoId);
+            validarCantidad(producto, cantidadEnCarrito(carrito, productoId));
+            BigDecimal precioUnit = producto.getPrecio();
 
             VentaItem item = new VentaItem();
             item.setProductoId(productoId);
             item.setCantidad(cant);
             item.setPrecioUnit(precioUnit);
             item.setSubtotal(precioUnit.multiply(BigDecimal.valueOf(cant)));
-
-            Producto producto = productos.findById(productoId).orElse(null);
-            item.setDescripcion(producto != null ? producto.getNombre() : "Producto " + productoId);
+            item.setDescripcion(producto.getNombre());
 
             subtotal = subtotal.add(item.getSubtotal());
             detalles.add(item);
@@ -233,7 +258,6 @@ private final VentaRepositorio ventas;
             return;
         }
         int anterior = producto.getStock();
-        // VULNERABILIDAD: el stock puede quedar negativo sin ninguna validacion
         int nuevo = anterior - item.getCantidad();
         producto.setStock(nuevo);
         productos.save(producto);
