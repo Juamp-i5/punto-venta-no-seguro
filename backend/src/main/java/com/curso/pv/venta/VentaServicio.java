@@ -28,6 +28,7 @@ import jakarta.servlet.http.HttpSession;
 public class VentaServicio {
 
     private static final BigDecimal IMPUESTO = new BigDecimal("0.19");
+    private static final BigDecimal DESCUENTO_MAXIMO = new BigDecimal("0.20");
 
 private final VentaRepositorio ventas;
     private final VentaConsultasInseguras consultasVenta;
@@ -171,7 +172,7 @@ private final VentaRepositorio ventas;
     // ------------------------------------------------------------------
 
     @Transactional
-    public Map<String, Object> checkout(Map<String, Object> datos, HttpServletRequest request) {
+    public Map<String, Object> checkout(CheckoutRequestDTO datos, HttpServletRequest request) {
         List<Map<String, Object>> carrito = carritoDe(request);
         Map<String, Object> resultado = new HashMap<>();
 
@@ -184,17 +185,11 @@ private final VentaRepositorio ventas;
         venta.setFolio(generarFolio());
 
         // El cliente de la venta si se elige en la peticion; el vendedor no (ver abajo)
-        Object clienteId = datos.get("clienteId");
-        if (clienteId != null) {
-            try {
-                venta.setClienteId(Long.valueOf(clienteId.toString()));
-            } catch (NumberFormatException ignored) {
-            }
-        }
+        venta.setClienteId(datos.clienteId());
         // Defensa BOLA: el vendedor siempre es el de la sesion; un usuarioId en la peticion se ignora
         venta.setUsuarioId(usuarioActual.id());
         // DEFENSA (XSS): las observaciones se guardan como texto plano
-        venta.setObservaciones(SanitizadorHtml.aTextoPlano((String) datos.get("observaciones")));
+        venta.setObservaciones(SanitizadorHtml.aTextoPlano(datos.observaciones()));
 
         BigDecimal subtotal = BigDecimal.ZERO;
         List<VentaItem> detalles = new ArrayList<>();
@@ -218,11 +213,12 @@ private final VentaRepositorio ventas;
             detalles.add(item);
         }
 
-        // VULNERABILIDAD: el descuento lo aplica el cliente sin limite
-        Object descuentoEnviado = datos.get("descuento");
-        BigDecimal descuento = descuentoEnviado != null
-                ? new BigDecimal(String.valueOf(descuentoEnviado))
-                : BigDecimal.ZERO;
+        BigDecimal descuento = datos.descuento() != null ? datos.descuento() : BigDecimal.ZERO;
+        BigDecimal descuentoMaximo = subtotal.multiply(DESCUENTO_MAXIMO);
+        if (descuento.compareTo(descuentoMaximo) > 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "El descuento no puede ser mayor al 20% del subtotal");
+        }
 
         BigDecimal impuesto = subtotal.subtract(descuento).multiply(IMPUESTO);
         BigDecimal total = subtotal.subtract(descuento).add(impuesto);
@@ -231,7 +227,7 @@ private final VentaRepositorio ventas;
         venta.setDescuento(descuento);
         venta.setImpuesto(impuesto);
         venta.setTotal(total);
-        venta.setEstado((String) datos.getOrDefault("estado", "COMPLETADA"));
+        venta.setEstado("COMPLETADA");
         venta.setCreadaEn(LocalDateTime.now());
 
         Venta guardada = ventas.save(venta);
@@ -246,7 +242,6 @@ private final VentaRepositorio ventas;
 
         resultado.put("venta", guardada);
         resultado.put("items", detalles);
-        // VULNERABILIDAD: se registra el payload completo del checkout en la auditoria
         auditoria.registrar(usuarioActual.id(), usuarioActual.username(), "CHECKOUT", "VENTA",
                 guardada.getId(), datos, peticionActual());
         return resultado;

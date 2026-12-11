@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/ventas")
@@ -63,7 +64,7 @@ public class VentaControlador {
     // ---------------- Checkout ----------------
 
     @PostMapping("/checkout")
-    public Map<String, Object> checkout(@RequestBody Map<String, Object> datos, HttpServletRequest request) {
+    public Map<String, Object> checkout(@Valid @RequestBody CheckoutRequestDTO datos, HttpServletRequest request) {
         return servicio.checkout(datos, request);
     }
 
