@@ -46,12 +46,12 @@ public class UsuarioControlador {
     }
 
     @PostMapping
-    public Usuario crear(@Valid @RequestBody Usuario usuario) {
+    public Usuario crear(@Valid @RequestBody UsuarioRequestDTO usuario) {
         return servicio.crear(usuario);
     }
 
     @PutMapping("/{id}")
-    public Usuario actualizar(@PathVariable Long id, @Valid @RequestBody Usuario usuario) {
+    public Usuario actualizar(@PathVariable Long id, @Valid @RequestBody UsuarioRequestDTO usuario) {
         return servicio.actualizar(id, usuario);
     }
 

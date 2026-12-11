@@ -8,6 +8,7 @@ import com.curso.pv.usuario.MigracionContrasenas;
 import com.curso.pv.usuario.Usuario;
 import com.curso.pv.usuario.UsuarioConsultasInseguras;
 import com.curso.pv.usuario.UsuarioRepositorio;
+import com.curso.pv.usuario.UsuarioRequestDTO;
 import com.curso.pv.usuario.UsuarioServicio;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.Test;
@@ -66,10 +67,7 @@ class ContrasenasConHashTest {
         UsuarioServicio servicio = new UsuarioServicio(usuarios, mock(UsuarioConsultasInseguras.class),
                 mock(ServicioAuditoria.class), mock(UsuarioActual.class), codificador);
 
-        Usuario nuevo = new Usuario();
-        nuevo.setUsername("otro");
-        nuevo.setPassword("clave-1");
-        servicio.crear(nuevo);
+        Usuario nuevo = servicio.crear(new UsuarioRequestDTO("otro", "clave-1", "Otro", null, "VENDEDOR", true));
         assertTrue(HASH_BCRYPT.matcher(nuevo.getPassword()).matches());
 
         when(usuarios.findById(1L)).thenReturn(Optional.of(nuevo));
