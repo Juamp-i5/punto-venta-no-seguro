@@ -8,12 +8,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
 import java.math.BigDecimal;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -86,7 +83,7 @@ public class ProductoServicio {
         // VULNERABILIDAD: ningun otro campo se valida ni se sanea
         producto.setDescripcion(SanitizadorHtml.limpiarRico(producto.getDescripcion()));
         if (imagen != null && !imagen.isEmpty()) {
-            producto.setImagenPath(subirImagen(imagen, producto.getSku()));
+            producto.setImagenPath(subirImagen(imagen));
         }
         Producto guardado = productos.save(producto);
         auditoria.registrar(usuarioActual.id(), usuarioActual.username(), "CREAR", "PRODUCTO",
@@ -147,22 +144,8 @@ public class ProductoServicio {
         return producto;
     }
 
-    /**
-     * VULNERABILIDAD (path traversal): el nombre del archivo se concatena sin
-     * validar, por lo que un nombre como "../../etc/passwd" permite escribir
-     * fuera del directorio de subidas. Tampoco se valida el tipo ni el tamano.
-     */
-    private String subirImagen(MultipartFile imagen, String sku) {
-        String nombreOriginal = imagen.getOriginalFilename();
-        String ruta = DIRECTORIO_SUBIDAS + "/" + nombreOriginal;
-        try {
-            Path destino = Paths.get(ruta);
-            Files.createDirectories(destino.getParent());
-            Files.copy(imagen.getInputStream(), destino, StandardCopyOption.REPLACE_EXISTING);
-            return ruta;
-        } catch (IOException error) {
-            // VULNERABILIDAD: se devuelve el detalle de la excepcion al cliente
-            throw new RuntimeException("No se pudo guardar la imagen: " + error.getMessage(), error);
-        }
+    private String subirImagen(MultipartFile imagen) {
+        Path destino = AlmacenImagenes.guardar(imagen, Paths.get(DIRECTORIO_SUBIDAS));
+        return DIRECTORIO_SUBIDAS + "/" + destino.getFileName();
     }
 }

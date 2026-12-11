@@ -62,8 +62,6 @@ public class Producto extends BaseEntity {
     @Column(name = "categoria_id")
     private Long categoriaId;
 
-    // VULNERABILIDAD: la ruta se construye a partir del nombre de archivo
-    // enviado por el cliente (path traversal)
     @Column(name = "imagen_path")
     private String imagenPath;
 
