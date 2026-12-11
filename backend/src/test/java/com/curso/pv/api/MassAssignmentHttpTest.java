@@ -15,11 +15,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -37,8 +39,15 @@ import com.curso.pv.pago.Pago;
 import com.curso.pv.pago.PagoControlador;
 import com.curso.pv.pago.PagoRepositorio;
 import com.curso.pv.pago.PagoServicio;
+import com.curso.pv.producto.Categoria;
+import com.curso.pv.producto.CategoriaConsultas;
+import com.curso.pv.producto.CategoriaControlador;
+import com.curso.pv.producto.CategoriaRepositorio;
 import com.curso.pv.producto.Producto;
+import com.curso.pv.producto.ProductoConsultas;
+import com.curso.pv.producto.ProductoControlador;
 import com.curso.pv.producto.ProductoRepositorio;
+import com.curso.pv.producto.ProductoServicio;
 import com.curso.pv.security.UsuarioActual;
 import com.curso.pv.usuario.Usuario;
 import com.curso.pv.usuario.UsuarioConsultas;
@@ -59,6 +68,7 @@ class MassAssignmentHttpTest {
     private static final long YO = 3L;
 
     private final ProductoRepositorio productos = mock(ProductoRepositorio.class);
+    private final CategoriaRepositorio categorias = mock(CategoriaRepositorio.class);
     private final VentaRepositorio ventas = mock(VentaRepositorio.class);
     private final PagoRepositorio pagos = mock(PagoRepositorio.class);
     private final ClienteRepositorio clientes = mock(ClienteRepositorio.class);
@@ -86,13 +96,20 @@ class MassAssignmentHttpTest {
         when(pagos.save(any(Pago.class))).thenAnswer(i -> i.getArgument(0));
         when(clientes.save(any(Cliente.class))).thenAnswer(i -> i.getArgument(0));
         when(usuarios.save(any(Usuario.class))).thenAnswer(i -> i.getArgument(0));
+        when(productos.save(any(Producto.class))).thenAnswer(i -> i.getArgument(0));
+        when(categorias.save(any(Categoria.class))).thenAnswer(i -> i.getArgument(0));
 
         ServicioAuditoria auditoria = mock(ServicioAuditoria.class);
         VentaServicio ventaServicio = new VentaServicio(ventas, mock(VentaConsultas.class),
                 mock(VentaItemRepositorio.class), productos, mock(MovimientoInventarioRepositorio.class),
                 mock(MovimientoConsultas.class), auditoria, sesion);
 
+        ProductoServicio productoServicio = new ProductoServicio(productos, mock(ProductoConsultas.class),
+                categorias, mock(CategoriaConsultas.class), auditoria, sesion);
+
         mvc = MockMvcBuilders.standaloneSetup(
+                        new ProductoControlador(productoServicio),
+                        new CategoriaControlador(productoServicio),
                         new VentaControlador(ventaServicio),
                         new PagoControlador(new PagoServicio(pagos, ventas, auditoria, sesion)),
                         new ClienteControlador(new ClienteServicio(clientes,
@@ -157,6 +174,29 @@ class MassAssignmentHttpTest {
         verify(clientes).save(guardado.capture());
         assertNull(guardado.getValue().getId(), "El id del cliente lo eligio la peticion");
         assertNull(guardado.getValue().getCreadoEn(), "La fecha de creacion la eligio la peticion");
+    }
+
+    // ---------------- Productos y categorias: sin id ni ruta de imagen ----------------
+
+    @Test
+    void crearProductoYCategoriaIgnoraElIdQueMandaElCliente() throws Exception {
+        String producto = "{\"id\":1,\"sku\":\"NUE-001\",\"nombre\":\"Nuevo\",\"precio\":5,\"costo\":3,"
+                + "\"stock\":10,\"stockMinimo\":2,\"imagenPath\":\"/etc/passwd\"}";
+        mvc.perform(multipart("/api/productos")
+                        .file(new MockMultipartFile("producto", "", "application/json", producto.getBytes())))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<Producto> guardado = ArgumentCaptor.forClass(Producto.class);
+        verify(productos).save(guardado.capture());
+        assertNull(guardado.getValue().getId(), "El id del producto lo eligio la peticion");
+        assertNull(guardado.getValue().getImagenPath(), "La ruta de la imagen la eligio la peticion");
+
+        mvc.perform(json(post("/api/categorias"), "{\"id\":1,\"nombre\":\"Nueva\"}"))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<Categoria> categoria = ArgumentCaptor.forClass(Categoria.class);
+        verify(categorias).save(categoria.capture());
+        assertNull(categoria.getValue().getId(), "El id de la categoria lo eligio la peticion");
     }
 
     // ---------------- Usuarios: rol solo ADMIN o VENDEDOR ----------------
