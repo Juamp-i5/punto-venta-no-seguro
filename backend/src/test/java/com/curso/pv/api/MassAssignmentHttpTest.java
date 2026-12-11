@@ -123,7 +123,8 @@ class MassAssignmentHttpTest {
         mvc.perform(agregar("1", "2")).andExpect(status().isOk()); // subtotal 20.00, 20% = 4.00
 
         mvc.perform(json(post("/api/ventas/checkout"), "{\"descuento\":4.01}"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("El descuento no puede ser mayor al 20% del subtotal"));
         verify(ventas, never()).save(any(Venta.class));
 
         mvc.perform(json(post("/api/ventas/checkout"), "{\"descuento\":4.00}"))
