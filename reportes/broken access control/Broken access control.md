@@ -93,6 +93,8 @@ Respuesta: `200` · `{"id":3,"rol":"ADMIN",...}` y `/api/auth/yo` devuelve `ROL_
 
 Respuesta: `200` · `{"id":2,"usuarioId":4,"estado":"ANULADA",...}` y `{"numeroTarjeta":"...","cvv":"..."}`
 
+**Corregido** en el PR `fix/api-bola` (proyecto final): `VentaServicio` y `PagoServicio` comparan el dueño de la venta con el usuario de la sesión (`UsuarioActual.puedeAcceder`). Una venta ajena responde `404`, los listados solo traen lo propio, el checkout ignora el `usuarioId` del cuerpo y se elimina `usuarioForzado()`. El ADMIN sigue viendo todo.
+
 ## 06 · El rol ADMIN solo se valida en el cliente
 
 | | |

@@ -72,6 +72,11 @@ class DatosSensiblesTest {
     void preparar() {
         ServicioAuditoria auditoria = new ServicioAuditoria(auditorias);
         UsuarioActual actual = mock(UsuarioActual.class);
+        // Estas pruebas revisan datos sensibles, no BOLA: se usa un ADMIN que ve todas las ventas
+        when(actual.esAdmin()).thenReturn(true);
+        when(actual.puedeAcceder(any())).thenCallRealMethod();
+        VentaRepositorio ventas = mock(VentaRepositorio.class);
+        when(ventas.findById(any())).thenReturn(Optional.of(new com.curso.pv.venta.Venta()));
         UsuarioConsultasInseguras consultas = mock(UsuarioConsultasInseguras.class);
         when(usuarios.save(any(Usuario.class))).thenAnswer(i -> i.getArgument(0));
         when(pagos.save(any(Pago.class))).thenAnswer(i -> i.getArgument(0));
@@ -80,7 +85,7 @@ class DatosSensiblesTest {
                         new AuthControlador(manager, new HttpSessionSecurityContextRepository(),
                                 new AuthServicio(usuarios, consultas, auditoria, codificador)),
                         new UsuarioControlador(new UsuarioServicio(usuarios, consultas, auditoria, actual, codificador)),
-                        new PagoControlador(new PagoServicio(pagos, mock(VentaRepositorio.class), auditoria, actual)))
+                        new PagoControlador(new PagoServicio(pagos, ventas, auditoria, actual)))
                 .setControllerAdvice(new ManejadorGlobalDeErrores())
                 .build();
     }

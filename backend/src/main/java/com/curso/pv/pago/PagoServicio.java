@@ -2,6 +2,7 @@ package com.curso.pv.pago;
 
 import com.curso.pv.log.ServicioAuditoria;
 import com.curso.pv.security.UsuarioActual;
+import com.curso.pv.venta.Venta;
 import com.curso.pv.venta.VentaRepositorio;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,6 +15,8 @@ import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.UUID;
 
 @Service
@@ -53,7 +56,10 @@ public class PagoServicio {
         // Ni llaves de la pasarela ni datos de la tarjeta en el log
         log.info("Procesando pago de la venta {}", ventaId);
 
-        // VULNERABILIDAD: no se valida que la venta exista ni que el monto coincida
+        // Defensa BOLA: solo se cobra una venta que existe y es del usuario de la sesion (o ADMIN)
+        ventaVisible(ventaId);
+
+        // VULNERABILIDAD: no se valida que el monto coincida con el total de la venta
         BigDecimal monto = datos.get("monto") != null
                 ? new BigDecimal(String.valueOf(datos.get("monto")))
                 : BigDecimal.ZERO;
@@ -94,14 +100,34 @@ public class PagoServicio {
         return digitos.length() < 12 ? null : digitos.substring(digitos.length() - 4);
     }
 
+    // Defensa BOLA: el ADMIN ve todos los pagos; el VENDEDOR solo los de sus ventas
     @Transactional(readOnly = true)
     public List<PagoRespuestaDTO> listar() {
-        return pagos.findAll().stream().map(PagoRespuestaDTO::de).toList();
+        return visibles(pagos.findAll()).stream().map(PagoRespuestaDTO::de).toList();
     }
 
     @Transactional(readOnly = true)
     public List<PagoRespuestaDTO> porVenta(Long ventaId) {
+        ventaVisible(ventaId);
         return pagos.findByVentaId(ventaId).stream().map(PagoRespuestaDTO::de).toList();
+    }
+
+    /** 404 si la venta no existe o es ajena: no se revela que el id existe. */
+    private Venta ventaVisible(Long ventaId) {
+        Venta venta = ventaId == null ? null : ventas.findById(ventaId).orElse(null);
+        if (venta == null || !usuarioActual.puedeAcceder(venta.getUsuarioId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return venta;
+    }
+
+    private List<Pago> visibles(List<Pago> lista) {
+        if (usuarioActual.esAdmin()) {
+            return lista;
+        }
+        Set<Long> propias = ventas.findByUsuarioId(usuarioActual.id()).stream()
+                .map(Venta::getId).collect(Collectors.toSet());
+        return lista.stream().filter(pago -> propias.contains(pago.getVentaId())).toList();
     }
 
     @Transactional(readOnly = true)
@@ -109,6 +135,6 @@ public class PagoServicio {
         if (ultimos4 == null || !ultimos4.matches("[0-9]{4}")) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
-        return pagos.findByNumeroTarjetaEndingWith(ultimos4).stream().map(PagoRespuestaDTO::de).toList();
+        return visibles(pagos.findByNumeroTarjetaEndingWith(ultimos4)).stream().map(PagoRespuestaDTO::de).toList();
     }
 }

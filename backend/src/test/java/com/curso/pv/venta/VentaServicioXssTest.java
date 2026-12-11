@@ -43,6 +43,7 @@ class VentaServicioXssTest {
 
         when(usuarioActual.id()).thenReturn(1L);
         when(usuarioActual.username()).thenReturn("vendedor");
+        when(usuarioActual.puedeAcceder(any())).thenCallRealMethod();
         when(ventas.save(any(Venta.class))).thenAnswer(inv -> inv.getArgument(0));
         when(items.save(any(VentaItem.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -84,6 +85,7 @@ class VentaServicioXssTest {
         Venta existente = new Venta();
         existente.setId(5L);
         existente.setEstado("COMPLETADA");
+        existente.setUsuarioId(1L); // la venta es del vendedor de la sesion
         when(ventas.findById(5L)).thenReturn(Optional.of(existente));
 
         Venta guardada = servicio.anular(5L, PAYLOAD);
