@@ -2,7 +2,7 @@ package com.curso.pv.auth;
 
 import com.curso.pv.log.ServicioAuditoria;
 import com.curso.pv.usuario.Usuario;
-import com.curso.pv.usuario.UsuarioConsultasInseguras;
+import com.curso.pv.usuario.UsuarioConsultas;
 import com.curso.pv.usuario.UsuarioRepositorio;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -16,12 +16,12 @@ import java.util.Map;
 public class AuthServicio {
 
     private final UsuarioRepositorio usuarios;
-    private final UsuarioConsultasInseguras consultas;
+    private final UsuarioConsultas consultas;
     private final ServicioAuditoria auditoria;
     private final PasswordEncoder codificador;
 
     public AuthServicio(UsuarioRepositorio usuarios,
-                        UsuarioConsultasInseguras consultas,
+                        UsuarioConsultas consultas,
                         ServicioAuditoria auditoria,
                         PasswordEncoder codificador) {
         this.usuarios = usuarios;
@@ -36,7 +36,6 @@ public class AuthServicio {
 
         String username = datos.username();
 
-        // VULNERABILIDAD (SQLi): comprobacion de duplicados concatenando el valor
         Usuario existente = consultas.porUsername(username);
         if (existente != null) {
             respuesta.put("error", "El usuario ya existe");

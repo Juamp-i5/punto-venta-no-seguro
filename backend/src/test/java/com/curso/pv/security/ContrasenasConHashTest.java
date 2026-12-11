@@ -6,7 +6,7 @@ import com.curso.pv.config.SecurityConfig;
 import com.curso.pv.log.ServicioAuditoria;
 import com.curso.pv.usuario.MigracionContrasenas;
 import com.curso.pv.usuario.Usuario;
-import com.curso.pv.usuario.UsuarioConsultasInseguras;
+import com.curso.pv.usuario.UsuarioConsultas;
 import com.curso.pv.usuario.UsuarioRepositorio;
 import com.curso.pv.usuario.UsuarioServicio;
 import jakarta.servlet.http.HttpServletRequest;
@@ -49,7 +49,7 @@ class ContrasenasConHashTest {
     @Test
     void registroGuardaElHashYNoLaContrasena() {
         when(usuarios.save(any(Usuario.class))).thenAnswer(i -> i.getArgument(0));
-        AuthServicio servicio = new AuthServicio(usuarios, mock(UsuarioConsultasInseguras.class),
+        AuthServicio servicio = new AuthServicio(usuarios, mock(UsuarioConsultas.class),
                 mock(ServicioAuditoria.class), codificador);
 
         servicio.registrar(new RegistroRequestDTO("nuevo", "mi-clave", null, null), mock(HttpServletRequest.class));
@@ -63,7 +63,7 @@ class ContrasenasConHashTest {
     @Test
     void crearYCambiarContrasenaGuardanElHash() {
         when(usuarios.save(any(Usuario.class))).thenAnswer(i -> i.getArgument(0));
-        UsuarioServicio servicio = new UsuarioServicio(usuarios, mock(UsuarioConsultasInseguras.class),
+        UsuarioServicio servicio = new UsuarioServicio(usuarios, mock(UsuarioConsultas.class),
                 mock(ServicioAuditoria.class), mock(UsuarioActual.class), codificador);
 
         Usuario nuevo = new Usuario();

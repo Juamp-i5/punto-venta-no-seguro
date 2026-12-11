@@ -31,7 +31,6 @@ public class ProductoControlador {
         return servicio.listar();
     }
 
-    // VULNERABILIDAD (SQLi + XSS reflejado): el texto de busqueda se usa tal cual
     @GetMapping("/buscar")
     public List<?> buscar(@RequestParam String texto) {
         return servicio.buscar(texto);

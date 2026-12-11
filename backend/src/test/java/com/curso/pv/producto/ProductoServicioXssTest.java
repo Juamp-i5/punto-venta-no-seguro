@@ -21,9 +21,9 @@ class ProductoServicioXssTest {
     private final ProductoRepositorio productos = mock(ProductoRepositorio.class);
     private final ProductoServicio servicio = new ProductoServicio(
             productos,
-            mock(ProductoConsultasInseguras.class),
+            mock(ProductoConsultas.class),
             mock(CategoriaRepositorio.class),
-            mock(CategoriaConsultasInseguras.class),
+            mock(CategoriaConsultas.class),
             mock(ServicioAuditoria.class),
             mock(UsuarioActual.class));
 

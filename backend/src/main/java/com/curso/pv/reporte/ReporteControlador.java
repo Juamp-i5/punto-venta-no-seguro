@@ -26,7 +26,6 @@ public class ReporteControlador {
         return servicio.resumen();
     }
 
-    // VULNERABILIDAD (SQLi): los filtros se concatenan en la consulta nativa
     @GetMapping("/ventas")
     public List<Map<String, Object>> ventas(@RequestParam(defaultValue = "2000-01-01") String desde,
                                             @RequestParam(defaultValue = "2099-12-31") String hasta,

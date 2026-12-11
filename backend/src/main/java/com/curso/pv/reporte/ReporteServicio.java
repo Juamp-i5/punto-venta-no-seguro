@@ -1,5 +1,6 @@
 package com.curso.pv.reporte;
 
+import com.curso.pv.common.FiltrosConsulta;
 import com.curso.pv.venta.Venta;
 import com.curso.pv.venta.VentaRepositorio;
 import org.slf4j.Logger;
@@ -12,7 +13,8 @@ import javax.sql.DataSource;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.ResultSet;
-import java.sql.Statement;
+import java.sql.PreparedStatement;
+import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -24,6 +26,8 @@ public class ReporteServicio {
 
     private static final Logger log = LoggerFactory.getLogger(ReporteServicio.class);
     private static final String ERROR_GENERICO = "No se pudo generar el reporte";
+    private static final LocalDateTime DESDE_POR_DEFECTO = LocalDateTime.of(2000, 1, 1, 0, 0);
+    private static final LocalDateTime HASTA_POR_DEFECTO = LocalDateTime.of(2100, 1, 1, 0, 0);
 
     private final VentaRepositorio ventas;
     private final DataSource dataSource;
@@ -33,24 +37,28 @@ public class ReporteServicio {
         this.dataSource = dataSource;
     }
 
-    /**
-     * VULNERABILIDAD (SQLi): la consulta nativa se arma concatenando los filtros
-     * que llegan del cliente. Un attacker puede inyectar cualquier sentencia.
-     */
     @Transactional(readOnly = true)
     public List<Map<String, Object>> ventasPorPeriodo(String desde, String hasta, String estado) {
         List<Map<String, Object>> resultado = new ArrayList<>();
 
+        LocalDateTime inicio = FiltrosConsulta.fecha(desde, DESDE_POR_DEFECTO);
+        LocalDateTime fin = finDelPeriodo(hasta);
+        String estadoValido = FiltrosConsulta.opcional(estado, FiltrosConsulta.ESTADOS_VENTA);
+
         String sql = "SELECT v.id, v.folio, v.total, v.estado, v.creada_en "
                 + "FROM ventas v "
-                + "WHERE v.creada_en >= '" + desde + "' "
-                + "AND (v.estado = '" + estado + "' OR v.estado IS NOT NULL) "
+                + "WHERE v.creada_en >= ? AND v.creada_en < ? "
+                + (estadoValido == null ? "" : "AND v.estado = ? ")
                 + "ORDER BY v.creada_en DESC";
 
         try (Connection conexion = dataSource.getConnection();
-             Statement statement = conexion.createStatement();
-             ResultSet rs = statement.executeQuery(sql)) {
-
+             PreparedStatement statement = conexion.prepareStatement(sql)) {
+            statement.setTimestamp(1, Timestamp.valueOf(inicio));
+            statement.setTimestamp(2, Timestamp.valueOf(fin));
+            if (estadoValido != null) {
+                statement.setString(3, estadoValido);
+            }
+            ResultSet rs = statement.executeQuery();
             while (rs.next()) {
                 Map<String, Object> fila = new HashMap<>();
                 fila.put("id", rs.getLong("id"));
@@ -102,11 +110,16 @@ public class ReporteServicio {
                 .append(", estado=").append(estado == null ? "" : HtmlUtils.htmlEscape(estado)).append("</p>");
         html.append("<table border='1'><tr><th>Folio</th><th>Total</th><th>Estado</th></tr>");
 
+        String estadoValido = FiltrosConsulta.opcional(estado, FiltrosConsulta.ESTADOS_VENTA);
         String sql = "SELECT folio, total, estado FROM ventas "
-                + "WHERE estado = '" + estado + "' ORDER BY creada_en DESC";
+                + (estadoValido == null ? "" : "WHERE estado = ? ")
+                + "ORDER BY creada_en DESC";
         try (Connection conexion = dataSource.getConnection();
-             Statement statement = conexion.createStatement();
-             ResultSet rs = statement.executeQuery(sql)) {
+             PreparedStatement statement = conexion.prepareStatement(sql)) {
+            if (estadoValido != null) {
+                statement.setString(1, estadoValido);
+            }
+            ResultSet rs = statement.executeQuery();
             while (rs.next()) {
                 html.append("<tr><td>").append(HtmlUtils.htmlEscape(rs.getString("folio"))).append("</td>")
                         .append("<td>").append(HtmlUtils.htmlEscape(String.valueOf(rs.getBigDecimal("total")))).append("</td>")
@@ -129,10 +142,15 @@ public class ReporteServicio {
     public String exportarCsv(String estado) {
         StringBuilder csv = new StringBuilder("folio,total,estado\n");
 
-        String sql = "SELECT folio, total, estado FROM ventas WHERE estado = '" + estado + "'";
+        String estadoValido = FiltrosConsulta.opcional(estado, FiltrosConsulta.ESTADOS_VENTA);
+        String sql = "SELECT folio, total, estado FROM ventas"
+                + (estadoValido == null ? "" : " WHERE estado = ?");
         try (Connection conexion = dataSource.getConnection();
-             Statement statement = conexion.createStatement();
-             ResultSet rs = statement.executeQuery(sql)) {
+             PreparedStatement statement = conexion.prepareStatement(sql)) {
+            if (estadoValido != null) {
+                statement.setString(1, estadoValido);
+            }
+            ResultSet rs = statement.executeQuery();
             while (rs.next()) {
                 csv.append(rs.getString("folio")).append(",")
                         .append(rs.getBigDecimal("total")).append(",")
@@ -162,5 +180,12 @@ public class ReporteServicio {
         resultado.put("total", total);
         resultado.put("generadoEn", LocalDateTime.now());
         return resultado;
+    }
+
+    /** Limite exclusivo: si "hasta" es solo una fecha, se incluye el dia completo. */
+    private static LocalDateTime finDelPeriodo(String hasta) {
+        LocalDateTime fin = FiltrosConsulta.fecha(hasta, HASTA_POR_DEFECTO);
+        boolean soloFecha = hasta != null && hasta.trim().length() == 10;
+        return soloFecha ? fin.plusDays(1) : fin;
     }
 }

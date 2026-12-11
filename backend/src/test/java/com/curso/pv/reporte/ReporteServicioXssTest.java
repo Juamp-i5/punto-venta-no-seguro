@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.ResultSet;
-import java.sql.Statement;
+import java.sql.PreparedStatement;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -40,10 +40,10 @@ class ReporteServicioXssTest {
 
     private static DataSource dataSourceVacio() throws Exception {
         Connection conexion = mock(Connection.class);
-        Statement statement = mock(Statement.class);
+        PreparedStatement statement = mock(PreparedStatement.class);
         ResultSet rs = mock(ResultSet.class);
-        when(conexion.createStatement()).thenReturn(statement);
-        when(statement.executeQuery(anyString())).thenReturn(rs);
+        when(conexion.prepareStatement(anyString())).thenReturn(statement);
+        when(statement.executeQuery()).thenReturn(rs);
         when(rs.next()).thenReturn(false);
         DataSource dataSource = mock(DataSource.class);
         when(dataSource.getConnection()).thenReturn(conexion);

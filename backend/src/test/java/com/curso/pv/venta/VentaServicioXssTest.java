@@ -49,11 +49,11 @@ class VentaServicioXssTest {
 
         servicio = new VentaServicio(
                 ventas,
-                mock(VentaConsultasInseguras.class),
+                mock(VentaConsultas.class),
                 items,
                 productos,
                 movimientos,
-                mock(MovimientoConsultasInseguras.class),
+                mock(MovimientoConsultas.class),
                 mock(ServicioAuditoria.class),
                 usuarioActual);
     }
