@@ -135,8 +135,8 @@ public class ReporteServicio {
     }
 
     /**
-     * VULNERABILIDAD: el CSV se arma sin escapar comas ni comillas, lo que
-     * permite inyectar columnas o fórmulas en la hoja de calculo.
+     * DEFENSA (CSV / formula injection): cada valor pasa por {@link #celdaCsv}
+     * que neutraliza formulas y escapa comas, comillas y saltos de linea.
      */
     @Transactional(readOnly = true)
     public String exportarCsv(String estado) {
@@ -152,9 +152,10 @@ public class ReporteServicio {
             }
             ResultSet rs = statement.executeQuery();
             while (rs.next()) {
-                csv.append(rs.getString("folio")).append(",")
-                        .append(rs.getBigDecimal("total")).append(",")
-                        .append(rs.getString("estado")).append("\n");
+                BigDecimal totalVenta = rs.getBigDecimal("total");
+                csv.append(celdaCsv(rs.getString("folio"))).append(",")
+                        .append(celdaCsv(totalVenta == null ? null : totalVenta.toPlainString())).append(",")
+                        .append(celdaCsv(rs.getString("estado"))).append("\n");
             }
         } catch (Exception error) {
             log.error("Error al exportar el reporte a CSV", error);
@@ -180,6 +181,32 @@ public class ReporteServicio {
         resultado.put("total", total);
         resultado.put("generadoEn", LocalDateTime.now());
         return resultado;
+    }
+
+    /**
+     * Convierte un valor en una celda CSV segura:
+     * - Si empieza con =, +, -, @, tabulador o retorno de carro, se antepone una
+     *   comilla simple para que Excel/LibreOffice lo traten como texto (OWASP).
+     *   Los numeros negativos validos se dejan intactos.
+     * - Si contiene comas, comillas o saltos de linea, se encierra entre comillas
+     *   dobles y las comillas internas se duplican (RFC 4180).
+     */
+    static String celdaCsv(String valor) {
+        if (valor == null) {
+            return "";
+        }
+        String celda = valor;
+        if (!celda.isEmpty() && "=+-@\t\r".indexOf(celda.charAt(0)) >= 0 && !esNumero(celda)) {
+            celda = "'" + celda;
+        }
+        if (celda.contains(",") || celda.contains("\"") || celda.contains("\n") || celda.contains("\r")) {
+            celda = "\"" + celda.replace("\"", "\"\"") + "\"";
+        }
+        return celda;
+    }
+
+    private static boolean esNumero(String valor) {
+        return valor.matches("-?\\d+(\\.\\d+)?");
     }
 
     /** Limite exclusivo: si "hasta" es solo una fecha, se incluye el dia completo. */
