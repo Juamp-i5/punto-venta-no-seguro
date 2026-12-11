@@ -76,7 +76,6 @@ public class VentaControlador {
         return servicio.listar();
     }
 
-    // VULNERABILIDAD (SQLi): estado y fecha se interpolan en la consulta
     @GetMapping("/buscar")
     public List<?> buscar(@RequestParam(required = false) String estado,
                               @RequestParam(required = false) String desde) {
