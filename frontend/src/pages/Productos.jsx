@@ -95,8 +95,8 @@ export default function Productos() {
                     {' | '}
                   </>
                 )}
-                {/* VULNERABILIDAD: enlace sin noopener */}
-                <a href={`/api/productos/${p.id}`} target="_blank">
+                {/* DEFENSA: noopener noreferrer evita que la pestaña nueva acceda a window.opener */}
+                <a href={`/api/productos/${p.id}`} target="_blank" rel="noopener noreferrer">
                   Ver API
                 </a>
                 {esAdmin() && (
