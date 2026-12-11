@@ -35,7 +35,6 @@ public class UsuarioControlador {
 
     @GetMapping("/buscar")
     public List<?> buscar(@RequestParam String texto) {
-        // VULNERABILIDAD (SQLi): el texto se concatena en la consulta
         return servicio.buscar(texto);
     }
 

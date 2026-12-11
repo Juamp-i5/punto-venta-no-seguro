@@ -19,7 +19,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import com.curso.pv.common.ManejadorGlobalDeErrores;
 import com.curso.pv.log.ServicioAuditoria;
 import com.curso.pv.usuario.Usuario;
-import com.curso.pv.usuario.UsuarioConsultasInseguras;
+import com.curso.pv.usuario.UsuarioConsultas;
 import com.curso.pv.usuario.UsuarioRepositorio;
 
 class RegistroMassAssignmentHttpTest {
@@ -28,7 +28,7 @@ class RegistroMassAssignmentHttpTest {
     void registroConRolAdminQuedaComoVendedor() throws Exception {
         UsuarioRepositorio usuarios = mock(UsuarioRepositorio.class);
         when(usuarios.save(any(Usuario.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
-        AuthServicio servicio = new AuthServicio(usuarios, mock(UsuarioConsultasInseguras.class),
+        AuthServicio servicio = new AuthServicio(usuarios, mock(UsuarioConsultas.class),
                 mock(ServicioAuditoria.class), new BCryptPasswordEncoder());
 
         MockMvc mvc = MockMvcBuilders

@@ -3,7 +3,7 @@ package com.curso.pv.auth;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import com.curso.pv.log.ServicioAuditoria;
 import com.curso.pv.usuario.Usuario;
-import com.curso.pv.usuario.UsuarioConsultasInseguras;
+import com.curso.pv.usuario.UsuarioConsultas;
 import com.curso.pv.usuario.UsuarioRepositorio;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.Test;
@@ -18,7 +18,7 @@ class AuthServicioTest {
     @Test
     void registrarSiempreAsignaRolVendedor() {
         UsuarioRepositorio usuarios = mock(UsuarioRepositorio.class);
-        UsuarioConsultasInseguras consultas = mock(UsuarioConsultasInseguras.class);
+        UsuarioConsultas consultas = mock(UsuarioConsultas.class);
         ServicioAuditoria auditoria = mock(ServicioAuditoria.class);
         when(consultas.porUsername("nuevo")).thenReturn(null);
         when(usuarios.save(any(Usuario.class))).thenAnswer(invocacion -> invocacion.getArgument(0));

@@ -1,7 +1,7 @@
 package com.curso.pv.security;
 
 import com.curso.pv.usuario.Usuario;
-import com.curso.pv.usuario.UsuarioConsultasInseguras;
+import com.curso.pv.usuario.UsuarioConsultas;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -11,16 +11,14 @@ import org.springframework.stereotype.Service;
 @Service
 public class UsuariosDetailsService implements UserDetailsService {
 
-    private final UsuarioConsultasInseguras consultas;
+    private final UsuarioConsultas consultas;
 
-    public UsuariosDetailsService(UsuarioConsultasInseguras consultas) {
+    public UsuariosDetailsService(UsuarioConsultas consultas) {
         this.consultas = consultas;
     }
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        // VULNERABILIDAD (SQLi): la busqueda concatena el username en el SQL,
-        // por lo que es posible iniciar sesion sin conocer credenciales validas
         Usuario usuario = consultas.porUsername(username);
 
         if (usuario == null) {
