@@ -1,5 +1,6 @@
 package com.curso.pv.producto;
 
+import com.curso.pv.common.FiltrosConsulta;
 import com.curso.pv.common.SanitizadorHtml;
 import com.curso.pv.log.ServicioAuditoria;
 import com.curso.pv.security.UsuarioActual;
@@ -23,16 +24,16 @@ public class ProductoServicio {
     private static final String DIRECTORIO_SUBIDAS = "/app/uploads";
 
     private final ProductoRepositorio productos;
-    private final ProductoConsultasInseguras consultas;
+    private final ProductoConsultas consultas;
     private final CategoriaRepositorio categorias;
-    private final CategoriaConsultasInseguras consultasCategoria;
+    private final CategoriaConsultas consultasCategoria;
     private final ServicioAuditoria auditoria;
     private final UsuarioActual usuarioActual;
 
     public ProductoServicio(ProductoRepositorio productos,
-                            ProductoConsultasInseguras consultas,
+                            ProductoConsultas consultas,
                             CategoriaRepositorio categorias,
-                            CategoriaConsultasInseguras consultasCategoria,
+                            CategoriaConsultas consultasCategoria,
                             ServicioAuditoria auditoria,
                             UsuarioActual usuarioActual) {
         this.productos = productos;
@@ -48,16 +49,15 @@ public class ProductoServicio {
         return sanearDescripciones(productos.findAll());
     }
 
-    // VULNERABILIDAD (SQLi): el texto se concatena en la consulta nativa
     @Transactional(readOnly = true)
     public List<?> buscar(String texto) {
         return sanearDescripciones(consultas.buscar(texto));
     }
 
-    // VULNERABILIDAD (SQLi): los limites de precio se interpolan sin validar
     @Transactional(readOnly = true)
     public List<?> buscarPorRango(String minimo, String maximo) {
-        return sanearDescripciones(consultas.buscarPorRango(minimo, maximo));
+        return sanearDescripciones(consultas.buscarPorRango(
+                FiltrosConsulta.numero(minimo), FiltrosConsulta.numero(maximo)));
     }
 
     @Transactional(readOnly = true)
@@ -78,7 +78,6 @@ public class ProductoServicio {
 
     @Transactional(readOnly = true)
     public List<?> buscarCategorias(String texto) {
-        // VULNERABILIDAD (SQLi)
         return consultasCategoria.buscar(texto);
     }
 

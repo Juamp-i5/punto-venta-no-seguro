@@ -1,7 +1,7 @@
 package com.curso.pv.security;
 
 import com.curso.pv.usuario.Usuario;
-import com.curso.pv.usuario.UsuarioConsultasInseguras;
+import com.curso.pv.usuario.UsuarioConsultas;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -20,9 +20,9 @@ import java.util.Objects;
 @Component
 public class UsuarioActual {
 
-    private final UsuarioConsultasInseguras consultas;
+    private final UsuarioConsultas consultas;
 
-    public UsuarioActual(UsuarioConsultasInseguras consultas) {
+    public UsuarioActual(UsuarioConsultas consultas) {
         this.consultas = consultas;
     }
 

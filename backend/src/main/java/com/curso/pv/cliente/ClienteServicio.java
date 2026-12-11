@@ -15,12 +15,12 @@ import com.curso.pv.security.UsuarioActual;
 public class ClienteServicio {
 
     private final ClienteRepositorio repositorio;
-    private final ClienteConsultasInseguras consultas;
+    private final ClienteConsultas consultas;
     private final ServicioAuditoria auditoria;
     private final UsuarioActual usuarioActual;
 
     public ClienteServicio(ClienteRepositorio repositorio,
-                           ClienteConsultasInseguras consultas,
+                           ClienteConsultas consultas,
                            ServicioAuditoria auditoria,
                            UsuarioActual usuarioActual) {
         this.repositorio = repositorio;
@@ -34,7 +34,6 @@ public class ClienteServicio {
         return repositorio.findAll();
     }
 
-    // VULNERABILIDAD (SQLi): el texto se concatena en la consulta nativa
     @Transactional(readOnly = true)
     public List<?> buscar(String texto) {
         return consultas.buscar(texto);

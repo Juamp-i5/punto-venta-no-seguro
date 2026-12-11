@@ -27,7 +27,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import com.curso.pv.auth.AuthControlador;
 import com.curso.pv.cliente.Cliente;
-import com.curso.pv.cliente.ClienteConsultasInseguras;
+import com.curso.pv.cliente.ClienteConsultas;
 import com.curso.pv.cliente.ClienteControlador;
 import com.curso.pv.cliente.ClienteRepositorio;
 import com.curso.pv.cliente.ClienteServicio;
@@ -41,14 +41,14 @@ import com.curso.pv.producto.Producto;
 import com.curso.pv.producto.ProductoRepositorio;
 import com.curso.pv.security.UsuarioActual;
 import com.curso.pv.usuario.Usuario;
-import com.curso.pv.usuario.UsuarioConsultasInseguras;
+import com.curso.pv.usuario.UsuarioConsultas;
 import com.curso.pv.usuario.UsuarioControlador;
 import com.curso.pv.usuario.UsuarioRepositorio;
 import com.curso.pv.usuario.UsuarioServicio;
-import com.curso.pv.venta.MovimientoConsultasInseguras;
+import com.curso.pv.venta.MovimientoConsultas;
 import com.curso.pv.venta.MovimientoInventarioRepositorio;
 import com.curso.pv.venta.Venta;
-import com.curso.pv.venta.VentaConsultasInseguras;
+import com.curso.pv.venta.VentaConsultas;
 import com.curso.pv.venta.VentaControlador;
 import com.curso.pv.venta.VentaItemRepositorio;
 import com.curso.pv.venta.VentaRepositorio;
@@ -88,17 +88,17 @@ class MassAssignmentHttpTest {
         when(usuarios.save(any(Usuario.class))).thenAnswer(i -> i.getArgument(0));
 
         ServicioAuditoria auditoria = mock(ServicioAuditoria.class);
-        VentaServicio ventaServicio = new VentaServicio(ventas, mock(VentaConsultasInseguras.class),
+        VentaServicio ventaServicio = new VentaServicio(ventas, mock(VentaConsultas.class),
                 mock(VentaItemRepositorio.class), productos, mock(MovimientoInventarioRepositorio.class),
-                mock(MovimientoConsultasInseguras.class), auditoria, sesion);
+                mock(MovimientoConsultas.class), auditoria, sesion);
 
         mvc = MockMvcBuilders.standaloneSetup(
                         new VentaControlador(ventaServicio),
                         new PagoControlador(new PagoServicio(pagos, ventas, auditoria, sesion)),
                         new ClienteControlador(new ClienteServicio(clientes,
-                                mock(ClienteConsultasInseguras.class), auditoria, sesion)),
+                                mock(ClienteConsultas.class), auditoria, sesion)),
                         new UsuarioControlador(new UsuarioServicio(usuarios,
-                                mock(UsuarioConsultasInseguras.class), auditoria, sesion,
+                                mock(UsuarioConsultas.class), auditoria, sesion,
                                 new BCryptPasswordEncoder())),
                         new AuthControlador(autenticador, new HttpSessionSecurityContextRepository(), null))
                 .setControllerAdvice(new ManejadorGlobalDeErrores())

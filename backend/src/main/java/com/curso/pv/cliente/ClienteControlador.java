@@ -30,7 +30,6 @@ public class ClienteControlador {
 
     @GetMapping("/buscar")
     public List<?> buscar(@RequestParam String texto) {
-        // VULNERABILIDAD (SQLi): no se sanea el parametro
         return servicio.buscar(texto);
     }
 

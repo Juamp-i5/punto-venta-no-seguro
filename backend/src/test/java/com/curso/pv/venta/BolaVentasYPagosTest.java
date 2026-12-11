@@ -75,8 +75,8 @@ class BolaVentasYPagosTest {
         when(pagos.save(any(Pago.class))).thenAnswer(i -> i.getArgument(0));
 
         ServicioAuditoria auditoria = mock(ServicioAuditoria.class);
-        ventaServicio = new VentaServicio(ventas, mock(VentaConsultasInseguras.class), items, productos,
-                mock(MovimientoInventarioRepositorio.class), mock(MovimientoConsultasInseguras.class),
+        ventaServicio = new VentaServicio(ventas, mock(VentaConsultas.class), items, productos,
+                mock(MovimientoInventarioRepositorio.class), mock(MovimientoConsultas.class),
                 auditoria, sesion);
         mvc = MockMvcBuilders.standaloneSetup(
                         new VentaControlador(ventaServicio),

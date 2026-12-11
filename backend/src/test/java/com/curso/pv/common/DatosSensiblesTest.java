@@ -15,7 +15,7 @@ import com.curso.pv.pago.PagoRepositorio;
 import com.curso.pv.pago.PagoServicio;
 import com.curso.pv.security.UsuarioActual;
 import com.curso.pv.usuario.Usuario;
-import com.curso.pv.usuario.UsuarioConsultasInseguras;
+import com.curso.pv.usuario.UsuarioConsultas;
 import com.curso.pv.usuario.UsuarioControlador;
 import com.curso.pv.usuario.UsuarioRepositorio;
 import com.curso.pv.usuario.UsuarioServicio;
@@ -77,7 +77,7 @@ class DatosSensiblesTest {
         when(actual.puedeAcceder(any())).thenCallRealMethod();
         VentaRepositorio ventas = mock(VentaRepositorio.class);
         when(ventas.findById(any())).thenReturn(Optional.of(new com.curso.pv.venta.Venta()));
-        UsuarioConsultasInseguras consultas = mock(UsuarioConsultasInseguras.class);
+        UsuarioConsultas consultas = mock(UsuarioConsultas.class);
         when(usuarios.save(any(Usuario.class))).thenAnswer(i -> i.getArgument(0));
         when(pagos.save(any(Pago.class))).thenAnswer(i -> i.getArgument(0));
 

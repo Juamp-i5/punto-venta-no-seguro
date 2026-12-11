@@ -29,7 +29,6 @@ public class CategoriaControlador {
 
     @GetMapping("/buscar")
     public List<?> buscar(@RequestParam String texto) {
-        // VULNERABILIDAD (SQLi)
         return servicio.buscarCategorias(texto);
     }
 

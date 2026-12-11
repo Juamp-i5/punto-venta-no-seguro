@@ -16,13 +16,13 @@ import java.util.Map;
 public class UsuarioServicio {
 
     private final UsuarioRepositorio repositorio;
-    private final UsuarioConsultasInseguras consultas;
+    private final UsuarioConsultas consultas;
     private final ServicioAuditoria auditoria;
     private final UsuarioActual usuarioActual;
     private final PasswordEncoder codificador;
 
     public UsuarioServicio(UsuarioRepositorio repositorio,
-                           UsuarioConsultasInseguras consultas,
+                           UsuarioConsultas consultas,
                            ServicioAuditoria auditoria,
                            UsuarioActual usuarioActual,
                            PasswordEncoder codificador) {
@@ -40,7 +40,6 @@ public class UsuarioServicio {
 
     @Transactional(readOnly = true)
     public List<?> buscar(String texto) {
-        // VULNERABILIDAD (SQLi)
         return consultas.buscar(texto);
     }
 

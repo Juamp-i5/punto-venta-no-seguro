@@ -3,7 +3,7 @@ package com.curso.pv.auth;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import com.curso.pv.common.ManejadorGlobalDeErrores;
 import com.curso.pv.log.ServicioAuditoria;
-import com.curso.pv.usuario.UsuarioConsultasInseguras;
+import com.curso.pv.usuario.UsuarioConsultas;
 import com.curso.pv.usuario.UsuarioRepositorio;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -47,7 +47,7 @@ class SesionSeguraHttpTest {
                 "vendedor", null, List.of(new SimpleGrantedAuthority("ROLE_VENDEDOR"))));
 
         AuthServicio servicio = new AuthServicio(mock(UsuarioRepositorio.class),
-                mock(UsuarioConsultasInseguras.class), mock(ServicioAuditoria.class), new BCryptPasswordEncoder());
+                mock(UsuarioConsultas.class), mock(ServicioAuditoria.class), new BCryptPasswordEncoder());
 
         mvc = MockMvcBuilders
                 .standaloneSetup(new AuthControlador(manager, new HttpSessionSecurityContextRepository(), servicio))

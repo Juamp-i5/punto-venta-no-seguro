@@ -15,6 +15,7 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.curso.pv.common.FiltrosConsulta;
 import com.curso.pv.common.SanitizadorHtml;
 import com.curso.pv.log.ServicioAuditoria;
 import com.curso.pv.producto.Producto;
@@ -29,22 +30,23 @@ public class VentaServicio {
 
     private static final BigDecimal IMPUESTO = new BigDecimal("0.19");
     private static final BigDecimal DESCUENTO_MAXIMO = new BigDecimal("0.20");
+    private static final LocalDateTime DESDE_POR_DEFECTO = LocalDateTime.of(2000, 1, 1, 0, 0);
 
 private final VentaRepositorio ventas;
-    private final VentaConsultasInseguras consultasVenta;
+    private final VentaConsultas consultasVenta;
     private final VentaItemRepositorio items;
     private final ProductoRepositorio productos;
     private final MovimientoInventarioRepositorio movimientos;
-    private final MovimientoConsultasInseguras consultasMovimiento;
+    private final MovimientoConsultas consultasMovimiento;
     private final ServicioAuditoria auditoria;
     private final UsuarioActual usuarioActual;
 
     public VentaServicio(VentaRepositorio ventas,
-                         VentaConsultasInseguras consultasVenta,
+                         VentaConsultas consultasVenta,
                          VentaItemRepositorio items,
                          ProductoRepositorio productos,
                          MovimientoInventarioRepositorio movimientos,
-                         MovimientoConsultasInseguras consultasMovimiento,
+                         MovimientoConsultas consultasMovimiento,
                          ServicioAuditoria auditoria,
                          UsuarioActual usuarioActual) {
         this.ventas = ventas;
@@ -300,8 +302,9 @@ private final VentaRepositorio ventas;
 
     @Transactional(readOnly = true)
     public List<?> buscar(String estado, String desde) {
-        // VULNERABILIDAD: los filtros se concatenan en la consulta nativa
-        List<?> resultado = consultasVenta.buscar(estado, desde != null && !desde.isBlank() ? desde : "2000-01-01 00:00:00");
+        List<?> resultado = consultasVenta.buscar(
+                FiltrosConsulta.opcional(estado, FiltrosConsulta.ESTADOS_VENTA),
+                FiltrosConsulta.fecha(desde, DESDE_POR_DEFECTO));
         if (usuarioActual.esAdmin()) {
             return resultado;
         }
@@ -339,8 +342,9 @@ private final VentaRepositorio ventas;
 
     @Transactional(readOnly = true)
     public List<?> buscarMovimientos(String tipo, String desde) {
-        // VULNERABILIDAD: los filtros se concatenan en la consulta nativa
-        return consultasMovimiento.buscar(tipo, desde != null && !desde.isBlank() ? desde : "2000-01-01 00:00:00");
+        return consultasMovimiento.buscar(
+                FiltrosConsulta.opcional(tipo, FiltrosConsulta.TIPOS_MOVIMIENTO),
+                FiltrosConsulta.fecha(desde, DESDE_POR_DEFECTO));
     }
 
     private String generarFolio() {
