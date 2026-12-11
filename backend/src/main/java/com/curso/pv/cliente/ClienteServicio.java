@@ -77,7 +77,9 @@ public class ClienteServicio {
         cliente.setEmail(datos.email());
         cliente.setTelefono(datos.telefono());
         cliente.setDireccion(datos.direccion());
-        cliente.setActivo(datos.activo() == null || datos.activo());
+        if (datos.activo() != null) {
+            cliente.setActivo(datos.activo());
+        }
     }
 
     private String usernameActual() {

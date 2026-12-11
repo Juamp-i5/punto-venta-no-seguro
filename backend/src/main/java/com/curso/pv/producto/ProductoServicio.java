@@ -134,7 +134,9 @@ public class ProductoServicio {
         producto.setStock(datos.stock());
         producto.setStockMinimo(datos.stockMinimo());
         producto.setCategoriaId(datos.categoriaId());
-        producto.setActivo(datos.activo() == null || datos.activo());
+        if (datos.activo() != null) {
+            producto.setActivo(datos.activo());
+        }
     }
 
     private List<Producto> sanearDescripciones(List<?> filas) {

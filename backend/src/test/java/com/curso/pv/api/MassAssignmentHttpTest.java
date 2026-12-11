@@ -23,6 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -207,6 +208,21 @@ class MassAssignmentHttpTest {
                         "{\"username\":\"nuevo\",\"password\":\"clave\",\"nombre\":\"Nuevo\",\"rol\":\"SUPERADMIN\"}"))
                 .andExpect(status().isBadRequest());
         verify(usuarios, never()).save(any(Usuario.class));
+    }
+
+    @Test
+    void editarUsuarioSinRolNiActivoConservaLosValoresActuales() throws Exception {
+        Usuario admin = new Usuario();
+        admin.setId(7L);
+        admin.setRol("ADMIN");
+        admin.setActivo(false);
+        when(usuarios.findById(7L)).thenReturn(Optional.of(admin));
+
+        mvc.perform(json(put("/api/usuarios/7"), "{\"username\":\"jefa\",\"nombre\":\"Jefa\"}"))
+                .andExpect(status().isOk());
+
+        assertEquals("ADMIN", admin.getRol(), "Al editar sin rol, el admin perdio su rol");
+        assertEquals(false, admin.getActivo(), "Al editar sin activo, el usuario se reactivo");
     }
 
     // ---------------- Login ----------------

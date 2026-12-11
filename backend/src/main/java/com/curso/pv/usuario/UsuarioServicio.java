@@ -85,8 +85,12 @@ public class UsuarioServicio {
         usuario.setUsername(datos.username());
         usuario.setNombre(datos.nombre());
         usuario.setEmail(datos.email());
-        usuario.setRol(datos.rol() != null ? datos.rol() : "VENDEDOR");
-        usuario.setActivo(datos.activo() == null || datos.activo());
+        if (datos.rol() != null) {
+            usuario.setRol(datos.rol());
+        }
+        if (datos.activo() != null) {
+            usuario.setActivo(datos.activo());
+        }
     }
 
     @Transactional
