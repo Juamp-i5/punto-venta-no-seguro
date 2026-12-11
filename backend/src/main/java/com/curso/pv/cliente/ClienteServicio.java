@@ -1,12 +1,15 @@
 package com.curso.pv.cliente;
 
-import com.curso.pv.log.ServicioAuditoria;
-import com.curso.pv.security.UsuarioActual;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.util.List;
 import java.util.Map;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.curso.pv.log.ServicioAuditoria;
+import com.curso.pv.security.UsuarioActual;
 
 @Service
 public class ClienteServicio {
@@ -43,26 +46,20 @@ public class ClienteServicio {
     }
 
     @Transactional
-    public Cliente crear(Cliente cliente) {
-        // VULNERABILIDAD: no hay validacion de formato de email, documento ni telefono
+    public Cliente crear(ClienteRequestDTO datos) {
+        Cliente cliente = new Cliente();
+        copiar(datos, cliente);
         Cliente guardado = repositorio.save(cliente);
         auditoria.registrar(usuarioActual.id(), usuarioActual.username(), "CREAR", "CLIENTE",
-                guardado.getId(), cliente);
+                guardado.getId(), datos);
         return guardado;
     }
 
     @Transactional
-    public Cliente actualizar(Long id, Cliente datos) {
-        Cliente existente = repositorio.findById(id).orElse(null);
-        if (existente == null) {
-            return null;
-        }
-        existente.setDocumento(datos.getDocumento());
-        existente.setNombre(datos.getNombre());
-        existente.setEmail(datos.getEmail());
-        existente.setTelefono(datos.getTelefono());
-        existente.setDireccion(datos.getDireccion());
-        existente.setActivo(datos.getActivo());
+    public Cliente actualizar(Long id, ClienteRequestDTO datos) {
+        Cliente existente = repositorio.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        copiar(datos, existente);
         Cliente guardado = repositorio.save(existente);
         auditoria.registrar(usuarioActual.id(), usuarioActual.username(), "ACTUALIZAR", "CLIENTE", id, datos);
         return guardado;
@@ -73,6 +70,15 @@ public class ClienteServicio {
         repositorio.deleteById(id);
         auditoria.registrar(usuarioActual.id(), usernameActual(), "ELIMINAR", "CLIENTE", id,
                 Map.of("id", id));
+    }
+
+    private static void copiar(ClienteRequestDTO datos, Cliente cliente) {
+        cliente.setDocumento(datos.documento());
+        cliente.setNombre(datos.nombre());
+        cliente.setEmail(datos.email());
+        cliente.setTelefono(datos.telefono());
+        cliente.setDireccion(datos.direccion());
+        cliente.setActivo(datos.activo() == null || datos.activo());
     }
 
     private String usernameActual() {

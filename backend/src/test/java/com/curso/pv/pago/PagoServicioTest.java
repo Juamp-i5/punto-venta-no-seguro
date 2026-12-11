@@ -98,7 +98,7 @@ public class PagoServicioTest {
         ArgumentCaptor<Pago> guardado = ArgumentCaptor.forClass(Pago.class);
         verify(pagos).save(guardado.capture());
 
-        assertEquals("Cliente Ficticio", guardado.getValue().getTitular());
+        assertEquals("Cliente Test", guardado.getValue().getTitular());
         assertEquals("APROBADO", guardado.getValue().getEstado());
     }
 
