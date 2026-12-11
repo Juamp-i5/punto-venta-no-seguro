@@ -1,0 +1,11 @@
+# Secretos falsos del commit inicial (a654356)
+a654356f509da37fe2842de9480e3a2658cc5b2b:.env:generic-api-key:14
+a654356f509da37fe2842de9480e3a2658cc5b2b:.env:stripe-access-token:13
+a654356f509da37fe2842de9480e3a2658cc5b2b:.env.example:generic-api-key:15
+a654356f509da37fe2842de9480e3a2658cc5b2b:.env.example:stripe-access-token:14
+a654356f509da37fe2842de9480e3a2658cc5b2b:database/seed.sql:stripe-access-token:103
+a654356f509da37fe2842de9480e3a2658cc5b2b:backend/src/main/java/com/curso/pv/pago/PagoServicio.java:generic-api-key:25
+a654356f509da37fe2842de9480e3a2658cc5b2b:backend/src/main/java/com/curso/pv/pago/PagoServicio.java:stripe-access-token:24
+a654356f509da37fe2842de9480e3a2658cc5b2b:backend/src/main/resources/application.yml:generic-api-key:52
+a654356f509da37fe2842de9480e3a2658cc5b2b:backend/src/main/resources/application.yml:generic-api-key:58
+a654356f509da37fe2842de9480e3a2658cc5b2b:backend/src/main/resources/application.yml:stripe-access-token:51
