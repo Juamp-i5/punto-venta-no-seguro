@@ -1,5 +1,6 @@
 package com.curso.pv.auth;
 
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -28,7 +29,7 @@ class RegistroMassAssignmentHttpTest {
         UsuarioRepositorio usuarios = mock(UsuarioRepositorio.class);
         when(usuarios.save(any(Usuario.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
         AuthServicio servicio = new AuthServicio(usuarios, mock(UsuarioConsultasInseguras.class),
-                mock(ServicioAuditoria.class));
+                mock(ServicioAuditoria.class), new BCryptPasswordEncoder());
 
         MockMvc mvc = MockMvcBuilders
                 .standaloneSetup(new AuthControlador(mock(AuthenticationManager.class),

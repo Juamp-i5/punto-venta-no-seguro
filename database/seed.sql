@@ -7,14 +7,15 @@ USE punto_venta;
 
 -- ------------------------------------------------------------
 -- Usuarios
--- VULNERABILIDAD: passwords en texto plano (facil de reutilizar
--- contra otros servicios, no hay hashing con salt)
+-- Contrasenas guardadas como hash BCrypt (ADR 002).
+-- Para entrar se usan las mismas de siempre: admin/admin, admin2/123456,
+-- vendedor/vendedor y cajero/cajero (datos ficticios del curso)
 -- ------------------------------------------------------------
 INSERT INTO usuarios (username, password, nombre, email, rol, activo) VALUES
-  ('admin',    'admin',    'Administrador General', 'admin@puntoventa.local',    'ADMIN',   1),
-  ('admin2',   '123456',   'Segundo Administrador', 'admin2@puntoventa.local',   'ADMIN',   1),
-  ('vendedor', 'vendedor', 'Vendedor Mostrador',    'vendedor@puntoventa.local', 'VENDEDOR', 1),
-  ('cajero',   'cajero',   'Cajero Turno Manana',   'cajero@puntoventa.local',   'VENDEDOR', 1);
+  ('admin',    '$2a$10$B8YlXWgdMFcnN1UoG4FLPeYmSlrk2zb4wJVq4FNAh/pElW7kPAmey', 'Administrador General', 'admin@puntoventa.local',    'ADMIN',   1),
+  ('admin2',   '$2a$10$ugm3We9/HyxdIeWc.VFQ8e7gASgbd6tTg//hNFnyJXnJy.qwFF71y', 'Segundo Administrador', 'admin2@puntoventa.local',   'ADMIN',   1),
+  ('vendedor', '$2a$10$2/eWNnbUQqoM3GEOIgfuMO2D7RKDV70DFkkS15jucUM.Nxlt7POeO', 'Vendedor Mostrador',    'vendedor@puntoventa.local', 'VENDEDOR', 1),
+  ('cajero',   '$2a$10$2Ch3a9Uc64nwaawl9DiuXuC0E2D2SrCQda3QizAnNL7f3sCn7j8CK', 'Cajero Turno Manana',   'cajero@puntoventa.local',   'VENDEDOR', 1);
 
 -- ------------------------------------------------------------
 -- Clientes
@@ -86,13 +87,13 @@ INSERT INTO venta_items (venta_id, producto_id, descripcion, cantidad, precio_un
 
 -- ------------------------------------------------------------
 -- Pagos de ejemplo
--- VULNERABILIDAD: PAN y CVV almacenados sin cifrar
+-- Solo los ultimos 4 digitos de cada tarjeta
 -- ------------------------------------------------------------
 INSERT INTO pagos (venta_id, metodo, titular, numero_tarjeta, fecha_vencimiento, monto, estado, referencia) VALUES
-  (1, 'TARJETA', 'MARIA GOMEZ',     '4111111111111111', '12/27', 40.70,  'APROBADO', 'TXN-8F3A21C9'),
-  (2, 'EFECTIVO','CARLOS RAMIREZ',  NULL,               NULL,     50.72,  'APROBADO', 'TXN-2B7E44D1'),
-  (3, 'TARJETA', 'LUCIA FERNANDEZ', '5555555555554444', '08/26', 15.23,  'APROBADO', 'TXN-5C1D9A77'),
-  (4, 'TARJETA', 'JORGE DIAZ',      '4222222222222',    '03/28', 69.38,  'APROBADO', 'TXN-9E4F60B2');
+  (1, 'TARJETA', 'MARIA GOMEZ',     '1111', '12/27', 40.70,  'APROBADO', 'TXN-8F3A21C9'),
+  (2, 'EFECTIVO','CARLOS RAMIREZ',  NULL,   NULL,    50.72,  'APROBADO', 'TXN-2B7E44D1'),
+  (3, 'TARJETA', 'LUCIA FERNANDEZ', '4444', '08/26', 15.23,  'APROBADO', 'TXN-5C1D9A77'),
+  (4, 'TARJETA', 'JORGE DIAZ',      '2222', '03/28', 69.38,  'APROBADO', 'TXN-9E4F60B2');
 
 -- ------------------------------------------------------------
 -- Auditoria

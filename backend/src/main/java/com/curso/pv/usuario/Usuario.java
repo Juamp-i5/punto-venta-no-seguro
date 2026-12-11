@@ -21,7 +21,7 @@ public class Usuario extends BaseEntity {
     @Pattern(regexp = "^[A-Za-z0-9._-]+$", message = "El usuario solo admite letras, numeros, punto, guion y guion bajo")
     private String username;
 
-    // VULNERABILIDAD: contrasena en texto plano, sin hash ni salt (ADR 002)
+    // Hash BCrypt (ADR 002): nunca se guarda la contrasena en claro
     // WRITE_ONLY: se acepta en las peticiones pero nunca se devuelve en una respuesta
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @Column(name = "password", nullable = false)

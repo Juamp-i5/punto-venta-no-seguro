@@ -1,10 +1,11 @@
 package com.curso.pv.config;
 
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import com.curso.pv.auth.AuthControlador;
 import com.curso.pv.auth.AuthServicio;
 import com.curso.pv.reporte.ReporteControlador;
 import com.curso.pv.reporte.ReporteServicio;
-import com.curso.pv.security.CodificadorEnClaro;
+import com.curso.pv.security.Autoridades;
 import com.curso.pv.security.UsuariosDetailsService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,8 +29,10 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -89,6 +92,43 @@ class ControlDeAccesoTest {
         }
     }
 
+    // ---------- RBAC: el rol se revisa en el servidor ----------
+
+    @Test
+    void vendedorNoAccedeAFuncionesDeAdmin() throws Exception {
+        MockHttpSession sesion = iniciarSesion("vendedor", "vendedor");
+
+        mvc.perform(get("/api/usuarios").session(sesion)).andExpect(status().isForbidden());
+        mvc.perform(put("/api/usuarios/3").session(sesion)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"rol\":\"ADMIN\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/usuarios/1/password").session(sesion)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"password\":\"x\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/reportes/ventas").session(sesion)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/integraciones/consultar-url").session(sesion).param("url", "http://x"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/ventas/1/anular").session(sesion)).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/productos/1").session(sesion)).andExpect(status().isForbidden());
+        mvc.perform(put("/api/productos/1").session(sesion)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/categorias").session(sesion)).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/clientes/1").session(sesion)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void vendedorSigueViendoElResumenDelInicio() throws Exception {
+        MockHttpSession sesion = iniciarSesion("vendedor", "vendedor");
+
+        mvc.perform(get("/api/reportes/resumen").session(sesion)).andExpect(status().isOk());
+    }
+
+    @Test
+    void adminSiAccedeALosReportes() throws Exception {
+        MockHttpSession sesion = iniciarSesion("admin", "admin");
+
+        mvc.perform(get("/api/reportes/ventas").session(sesion)).andExpect(status().isOk());
+    }
+
     private MockHttpSession iniciarSesion(String username, String password) throws Exception {
         String cuerpo = "{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}";
 
@@ -109,18 +149,26 @@ class ControlDeAccesoTest {
             ReporteControlador.class})
     static class ConfiguracionDePrueba {
 
+        private static final BCryptPasswordEncoder BCRYPT = new BCryptPasswordEncoder();
+
         @Bean
         UsuariosDetailsService usuariosDetailsService() {
             UsuariosDetailsService servicio = mock(UsuariosDetailsService.class);
-            when(servicio.loadUserByUsername("vendedor")).thenReturn(
+            // thenAnswer crea un User nuevo en cada login: Spring borra la contrasena del User ya usado
+            when(servicio.loadUserByUsername("vendedor")).thenAnswer(i ->
                     User.withUsername("vendedor")
-                            .password("vendedor")
-                            .authorities(CodificadorEnClaro.autoridadesDe("VENDEDOR"))
+                            .password(BCRYPT.encode("vendedor"))
+                            .authorities(Autoridades.de("VENDEDOR"))
                             .build());
-            when(servicio.loadUserByUsername("cliente")).thenReturn(
+            when(servicio.loadUserByUsername("admin")).thenAnswer(i ->
+                    User.withUsername("admin")
+                            .password(BCRYPT.encode("admin"))
+                            .authorities(Autoridades.de("ADMIN"))
+                            .build());
+            when(servicio.loadUserByUsername("cliente")).thenAnswer(i ->
                     User.withUsername("cliente")
-                            .password("cliente")
-                            .authorities(CodificadorEnClaro.autoridadesDe("CLIENTE"))
+                            .password(BCRYPT.encode("cliente"))
+                            .authorities(Autoridades.de("CLIENTE"))
                             .build());
             return servicio;
         }

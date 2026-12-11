@@ -37,8 +37,8 @@ public class PagoServicio {
     }
 
     /**
-     * VULNERABILIDAD: la pasarela es simulada, pero el backend guarda el PAN
-     * completo sin cifrar (reporte "cifrado en reposo"). Tampoco hay validacion de tarjeta ni verificacion de firma de la peticion.
+     * La pasarela es simulada. Del numero de tarjeta solo se guardan los ultimos
+     * 4 digitos (reporte "cifrado en reposo" 03): el PAN completo nunca llega a la base.
      */
     @Transactional
     public Map<String, Object> procesar(Map<String, Object> datos) {
@@ -62,7 +62,7 @@ public class PagoServicio {
         pago.setVentaId(ventaId);
         pago.setMetodo(metodo);
         pago.setTitular(titular);
-        pago.setNumeroTarjeta(numeroTarjeta);
+        pago.setNumeroTarjeta(ultimosCuatro(numeroTarjeta));
         pago.setFechaVencimiento(vencimiento);
         pago.setMonto(monto);
         pago.setEstado("APROBADO");
@@ -83,6 +83,15 @@ public class PagoServicio {
         respuesta.put("monto", guardado.getMonto());
         respuesta.put("numeroTarjeta", PagoRespuestaDTO.enmascarar(guardado.getNumeroTarjeta()));
         return respuesta;
+    }
+
+    /** Deja solo los ultimos 4 digitos; un numero de menos de 12 digitos no es una tarjeta y no se guarda. */
+    static String ultimosCuatro(String numero) {
+        if (numero == null) {
+            return null;
+        }
+        String digitos = numero.replaceAll("\\D", "");
+        return digitos.length() < 12 ? null : digitos.substring(digitos.length() - 4);
     }
 
     @Transactional(readOnly = true)

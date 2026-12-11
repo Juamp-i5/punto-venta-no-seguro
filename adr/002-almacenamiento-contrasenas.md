@@ -1,6 +1,6 @@
 # ADR 002: Almacenar las contraseñas con BCrypt
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada (PR `fix/u2-cifrado-y-roles`)
 - **Fecha:** 2026-11-17
 - **Área:** Cifrado en reposo
 
@@ -24,5 +24,5 @@ Se hashea y no se cifra porque el sistema nunca necesita recuperar la contraseñ
 
 - Una fuga de la base ya no entrega contraseñas utilizables directamente.
 - El login es un poco más lento por el costo de BCrypt (intencional).
-- Las contraseñas actuales en claro dejan de funcionar: hay que regenerar el seed y recrear la base (`docker compose down -v`).
+- El seed ya trae los hashes. Para una base creada antes del cambio no hace falta `docker compose down -v`: `MigracionContrasenas` convierte a BCrypt, al arrancar, las contraseñas que sigan en claro.
 - BCrypt solo considera los primeros 72 bytes de la contraseña.

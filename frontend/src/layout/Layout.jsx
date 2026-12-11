@@ -9,7 +9,7 @@ const ENLACES = [
   { a: '/clientes', texto: 'Clientes' },
   { a: '/facturas', texto: 'Facturas' },
   { a: '/pagos', texto: 'Pagos' },
-  { a: '/reportes', texto: 'Reportes' },
+  { a: '/reportes', texto: 'Reportes', soloAdmin: true },
   { a: '/usuarios', texto: 'Usuarios', soloAdmin: true },
   { a: '/diagnostico', texto: 'Diagnostico' },
 ]

@@ -96,6 +96,46 @@ public class PagoServicioTest {
         assertEquals("APROBADO", guardado.getValue().getEstado());
     }
 
+    // ---------- Cifrado en reposo 03: solo los ultimos 4 digitos ----------
+
+    @Test
+    void guardaSoloLosUltimos4DigitosDeLaTarjeta() {
+        servicio.procesar(pagoConTarjeta());
+
+        ArgumentCaptor<Pago> guardado = ArgumentCaptor.forClass(Pago.class);
+        verify(pagos).save(guardado.capture());
+
+        assertEquals("1111", guardado.getValue().getNumeroTarjeta(),
+                "En la base quedo el numero de tarjeta completo");
+    }
+
+    @Test
+    void laRespuestaMuestraLosUltimos4ApartirDeLoGuardado() {
+        Map<String, Object> respuesta = servicio.procesar(pagoConTarjeta());
+
+        assertEquals("**** 1111", respuesta.get("numeroTarjeta"));
+    }
+
+    @Test
+    void laMigracionRecortaLasTarjetasCompletasYaGuardadas() {
+        Pago viejo = new Pago();
+        viejo.setNumeroTarjeta("5555555555554444");
+        Pago nuevo = new Pago();
+        nuevo.setNumeroTarjeta("1111");
+        when(pagos.findAll()).thenReturn(java.util.List.of(viejo, nuevo));
+
+        new MigracionTarjetas(pagos).run(null);
+
+        assertEquals("4444", viejo.getNumeroTarjeta());
+        assertEquals("1111", nuevo.getNumeroTarjeta());
+    }
+
+    @Test
+    void elSeedNoTieneNumerosDeTarjetaCompletos() throws Exception {
+        String seed = java.nio.file.Files.readString(java.nio.file.Path.of("../database/seed.sql"));
+        assertFalse(seed.matches("(?s).*'\\d{12,19}'.*"), "El seed tiene un PAN completo");
+    }
+
     private static Map<String, Object> pagoConTarjeta() {
         Map<String, Object> datos = new HashMap<>();
         datos.put("ventaId", 1);

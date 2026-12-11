@@ -27,7 +27,7 @@ public class Pago {
     @Column(name = "titular")
     private String titular;
 
-    // VULNERABILIDAD: el PAN completo se guarda sin cifrar en reposo
+    // Solo los ultimos 4 digitos de la tarjeta; el PAN completo nunca se guarda
     @Column(name = "numero_tarjeta")
     private String numeroTarjeta;
 

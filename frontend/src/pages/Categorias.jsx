@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
 import cliente from '../api/client'
+import { useAuth } from '../auth/ContextoAuth.jsx'
 
 const VACIA = { nombre: '', descripcion: '' }
 
 export default function Categorias() {
+  // Solo se ocultan botones; quien decide es el servidor (RBAC en SecurityConfig)
+  const { esAdmin } = useAuth()
   const [categorias, setCategorias] = useState([])
   const [form, setForm] = useState(VACIA)
   const [error, setError] = useState(null)
@@ -35,6 +38,7 @@ export default function Categorias() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <h1>Categorias</h1>
 
+      {esAdmin() && (
       <form onSubmit={crear} style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
         <label>
           Nombre
@@ -46,6 +50,7 @@ export default function Categorias() {
         </label>
         <button type="submit">Crear</button>
       </form>
+      )}
 
       {error && <pre style={{ color: 'crimson' }}>{JSON.stringify(error, null, 2)}</pre>}
 
@@ -65,7 +70,7 @@ export default function Categorias() {
               <td>{c.nombre}</td>
               <td>{c.descripcion ?? ''}</td>
               <td>
-                <button onClick={() => eliminar(c.id)}>Eliminar</button>
+                {esAdmin() && <button onClick={() => eliminar(c.id)}>Eliminar</button>}
               </td>
             </tr>
           ))}

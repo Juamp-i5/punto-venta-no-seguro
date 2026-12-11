@@ -1,5 +1,6 @@
 package com.curso.pv.common;
 
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
@@ -41,6 +42,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -59,6 +61,7 @@ class DatosSensiblesTest {
     private static final String CLAVE = "clave-super-secreta";
     private static final String PAN = "4111111111111111";
 
+    private final BCryptPasswordEncoder codificador = new BCryptPasswordEncoder();
     private final AuthenticationManager manager = mock(AuthenticationManager.class);
     private final UsuarioRepositorio usuarios = mock(UsuarioRepositorio.class);
     private final PagoRepositorio pagos = mock(PagoRepositorio.class);
@@ -75,8 +78,8 @@ class DatosSensiblesTest {
 
         mvc = MockMvcBuilders.standaloneSetup(
                         new AuthControlador(manager, new HttpSessionSecurityContextRepository(),
-                                new AuthServicio(usuarios, consultas, auditoria)),
-                        new UsuarioControlador(new UsuarioServicio(usuarios, consultas, auditoria, actual)),
+                                new AuthServicio(usuarios, consultas, auditoria, codificador)),
+                        new UsuarioControlador(new UsuarioServicio(usuarios, consultas, auditoria, actual, codificador)),
                         new PagoControlador(new PagoServicio(pagos, mock(VentaRepositorio.class), auditoria, actual)))
                 .setControllerAdvice(new ManejadorGlobalDeErrores())
                 .build();
@@ -156,7 +159,8 @@ class DatosSensiblesTest {
 
         ArgumentCaptor<Usuario> guardado = ArgumentCaptor.forClass(Usuario.class);
         verify(usuarios).save(guardado.capture());
-        assertEquals(CLAVE, guardado.getValue().getPassword());
+        // Se guarda el hash BCrypt, no la contrasena en claro
+        assertTrue(codificador.matches(CLAVE, guardado.getValue().getPassword()));
     }
 
     @Test
@@ -183,7 +187,7 @@ class DatosSensiblesTest {
 
         mvc.perform(json(post("/api/usuarios/1/password"), "{\"password\":\"clave-nueva\"}"))
                 .andExpect(status().isOk());
-        assertEquals("clave-nueva", existente.getPassword());
+        assertTrue(codificador.matches("clave-nueva", existente.getPassword()));
         assertFalse(auditado().contains("clave-nueva"));
     }
 
