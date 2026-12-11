@@ -41,7 +41,7 @@ public class CategoriaControlador {
     }
 
     @PostMapping
-    public Categoria crear(@Valid @RequestBody Categoria categoria) {
+    public Categoria crear(@Valid @RequestBody CategoriaRequestDTO categoria) {
         return servicio.crearCategoria(categoria);
     }
 
