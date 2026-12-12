@@ -50,7 +50,8 @@ public class UsuarioServicio {
 
     @Transactional(readOnly = true)
     public Usuario obtener(Long id) {
-        return repositorio.findById(id).orElse(null);
+        return repositorio.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "El usuario no existe"));
     }
 
     @Transactional

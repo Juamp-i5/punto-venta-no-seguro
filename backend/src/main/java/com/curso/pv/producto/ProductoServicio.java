@@ -76,6 +76,12 @@ public class ProductoServicio {
     }
 
     @Transactional(readOnly = true)
+    public Categoria obtenerCategoria(Long id) {
+        return categorias.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "La categoria no existe"));
+    }
+
+    @Transactional(readOnly = true)
     public List<?> buscarCategorias(String texto) {
         return consultasCategoria.buscar(texto);
     }
@@ -121,6 +127,19 @@ public class ProductoServicio {
         auditoria.registrar(usuarioActual.id(), usuarioActual.username(), "CREAR", "CATEGORIA",
                 guardada.getId(), datos);
         return guardada;
+    }
+
+    @Transactional
+    public void eliminarCategoria(Long id) {
+        if (!categorias.existsById(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "La categoria no existe");
+        }
+        if (productos.existsByCategoriaId(id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "La categoria tiene productos");
+        }
+        categorias.deleteById(id);
+        auditoria.registrar(usuarioActual.id(), usuarioActual.username(), "ELIMINAR", "CATEGORIA", id,
+                Map.of("id", id));
     }
 
     private void validarCategoria(Long categoriaId) {

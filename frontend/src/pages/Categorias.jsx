@@ -29,8 +29,13 @@ export default function Categorias() {
   }
 
   const eliminar = async (id) => {
-    await cliente.delete(`/categorias/${id}`)
-    cargar()
+    setError(null)
+    try {
+      await cliente.delete(`/categorias/${id}`)
+      cargar()
+    } catch (e) {
+      setError(e.response?.data ?? e.message)
+    }
   }
 
   return (
