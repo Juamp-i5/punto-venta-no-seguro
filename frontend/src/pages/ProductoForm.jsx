@@ -14,6 +14,9 @@ const VACIO = {
   activo: true,
 }
 
+const TIPOS_IMAGEN = ['image/jpeg', 'image/png', 'image/webp']
+const TAMANO_MAXIMO = 2 * 1024 * 1024
+
 export default function ProductoForm() {
   const { id } = useParams()
   const navegar = useNavigate()
@@ -37,6 +40,18 @@ export default function ProductoForm() {
   const cambiar = (campo) => (evento) => {
     const valor = evento.target.type === 'checkbox' ? evento.target.checked : evento.target.value
     setForm({ ...form, [campo]: valor })
+  }
+
+  const elegirImagen = (e) => {
+    const archivo = e.target.files?.[0] ?? null
+    if (archivo && (!TIPOS_IMAGEN.includes(archivo.type) || archivo.size > TAMANO_MAXIMO)) {
+      setError('La imagen debe ser JPG, PNG o WEBP de hasta 2 MB')
+      e.target.value = ''
+      setImagen(null)
+      return
+    }
+    setError(null)
+    setImagen(archivo)
   }
 
   const enviar = async (evento) => {
@@ -114,8 +129,7 @@ export default function ProductoForm() {
         {!editando && (
           <label>
             Imagen
-            {/* VULNERABILIDAD: no se valida tipo ni tamano del archivo */}
-            <input type="file" onChange={(e) => setImagen(e.target.files?.[0] ?? null)} />
+            <input type="file" accept={TIPOS_IMAGEN.join(',')} onChange={elegirImagen} />
           </label>
         )}
 

@@ -29,6 +29,7 @@ import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -131,6 +132,30 @@ class ControlDeAccesoTest {
         mvc.perform(get("/api/reportes/ventas").session(sesion.http())).andExpect(status().isOk());
     }
 
+    // ---------- HTTP Basic: no hay otra puerta de entrada que el login ----------
+
+    @Test
+    void httpBasicNoAutenticaAunqueLasCredencialesSeanCorrectas() throws Exception {
+        String basic = java.util.Base64.getEncoder().encodeToString("admin:admin".getBytes());
+
+        mvc.perform(get("/api/reportes/ventas").header("Authorization", "Basic " + basic))
+                .andExpect(status().isUnauthorized());
+    }
+
+    // ---------- Usuario desactivado con la sesion abierta ----------
+
+    @Test
+    void desactivarAUnUsuarioCierraLaSesionQueYaTenia() throws Exception {
+        ConfiguracionDePrueba.TEMPORAL_ACTIVO.set(true);
+        Sesion sesion = iniciarSesion("temporal", "temporal");
+        mvc.perform(get("/api/reportes/resumen").session(sesion.http())).andExpect(status().isOk());
+
+        ConfiguracionDePrueba.TEMPORAL_ACTIVO.set(false);
+
+        mvc.perform(get("/api/reportes/resumen").session(sesion.http())).andExpect(status().isUnauthorized());
+        assertTrue(sesion.http().isInvalid(), "La sesion del usuario desactivado debe cerrarse");
+    }
+
     private Sesion iniciarSesion(String username, String password) throws Exception {
         String cuerpo = "{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}";
 
@@ -166,6 +191,8 @@ class ControlDeAccesoTest {
     static class ConfiguracionDePrueba {
 
         private static final BCryptPasswordEncoder BCRYPT = new BCryptPasswordEncoder();
+        static final java.util.concurrent.atomic.AtomicBoolean TEMPORAL_ACTIVO =
+                new java.util.concurrent.atomic.AtomicBoolean(true);
 
         @Bean
         UsuariosDetailsService usuariosDetailsService() {
@@ -180,6 +207,12 @@ class ControlDeAccesoTest {
                     User.withUsername("admin")
                             .password(BCRYPT.encode("admin"))
                             .authorities(Autoridades.de("ADMIN"))
+                            .build());
+            when(servicio.loadUserByUsername("temporal")).thenAnswer(i ->
+                    User.withUsername("temporal")
+                            .password(BCRYPT.encode("temporal"))
+                            .authorities(Autoridades.de("VENDEDOR"))
+                            .disabled(!TEMPORAL_ACTIVO.get())
                             .build());
             when(servicio.loadUserByUsername("cliente")).thenAnswer(i ->
                     User.withUsername("cliente")
