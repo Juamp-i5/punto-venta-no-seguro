@@ -11,16 +11,12 @@ services:
       MYSQL_DATABASE: punto_venta
       MYSQL_USER: ${MYSQL_APP_USER:?Falta en .env}
       MYSQL_PASSWORD: ${MYSQL_APP_PASSWORD:?Falta en .env}
-    command: >
-      --local-infile=1
-      --log-bin-trust-function-creators=1
-      --skip-name-resolve=0
-    ports:
-      - "3307:3306"
+    command: --local-infile=0
     volumes:
       - mysql-data:/var/lib/mysql
       - ./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
       - ./database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - ./database/privilegios.sh:/docker-entrypoint-initdb.d/03-privilegios.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p\"$$MYSQL_ROOT_PASSWORD\""]
       interval: 10s
@@ -40,8 +36,8 @@ services:
       mysql:
         condition: service_healthy
     environment:
-      DB_USER: ${DB_USER:?Falta en .env}
-      DB_PASSWORD: ${DB_PASSWORD:?Falta en .env}
+      DB_USER: ${MYSQL_APP_USER:?Falta en .env}
+      DB_PASSWORD: ${MYSQL_APP_PASSWORD:?Falta en .env}
       SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL:-jdbc:mysql://mysql:3306/punto_venta?sslMode=REQUIRED}
       PASARELA_API_KEY: ${PASARELA_API_KEY:?Falta en .env}
       PASARELA_SECRET: ${PASARELA_SECRET:?Falta en .env}
@@ -49,8 +45,12 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:?Falta en .env}
       FACTURACION_API_TOKEN: ${FACTURACION_API_TOKEN:?Falta en .env}
     volumes:
-      - ./backend/logs:/app/logs
-      - ./backend/uploads:/app/uploads
+      - backend-logs:/app/logs
+      - backend-uploads:/app/uploads
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     networks:
       - pv-net
 
@@ -63,26 +63,18 @@ services:
     depends_on:
       - backend
     ports:
-      - "5173:80"
-    networks:
-      - pv-net
-
-  adminer:
-    image: adminer:5
-    container_name: pv-adminer
-    restart: unless-stopped
-    environment:
-      ADMINER_DEFAULT_SERVER: mysql
-    ports:
-      - "8081:8080"
-    depends_on:
-      mysql:
-        condition: service_healthy
+      - "5173:8080"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     networks:
       - pv-net
 
 volumes:
   mysql-data:
+  backend-logs:
+  backend-uploads:
 
 networks:
   pv-net:

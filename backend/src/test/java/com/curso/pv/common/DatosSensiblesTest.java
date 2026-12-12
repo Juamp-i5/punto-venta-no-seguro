@@ -77,6 +77,7 @@ class DatosSensiblesTest {
         when(actual.puedeAcceder(any())).thenCallRealMethod();
         VentaRepositorio ventas = mock(VentaRepositorio.class);
         when(ventas.findById(any())).thenReturn(Optional.of(new com.curso.pv.venta.Venta()));
+        when(ventas.buscarParaCobrar(any())).thenReturn(Optional.of(new com.curso.pv.venta.Venta()));
         UsuarioConsultas consultas = mock(UsuarioConsultas.class);
         when(usuarios.save(any(Usuario.class))).thenAnswer(i -> i.getArgument(0));
         when(pagos.save(any(Pago.class))).thenAnswer(i -> i.getArgument(0));

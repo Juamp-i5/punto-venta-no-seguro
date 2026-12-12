@@ -1,5 +1,6 @@
 package com.curso.pv.venta;
 
+import com.curso.pv.cliente.ClienteRepositorio;
 import com.curso.pv.log.ServicioAuditoria;
 import com.curso.pv.producto.Producto;
 import com.curso.pv.producto.ProductoRepositorio;
@@ -52,6 +53,7 @@ class VentaServicioXssTest {
                 mock(VentaConsultas.class),
                 items,
                 productos,
+                mock(ClienteRepositorio.class),
                 movimientos,
                 mock(MovimientoConsultas.class),
                 mock(ServicioAuditoria.class),

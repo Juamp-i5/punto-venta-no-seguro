@@ -1,5 +1,10 @@
 package com.curso.pv.config;
 
+import com.curso.pv.security.Autoridades;
+import com.curso.pv.security.CsrfCookieFilter;
+import com.curso.pv.security.FiltroUsuarioActivo;
+import com.curso.pv.security.UsuariosDetailsService;
+import org.springframework.boot.web.server.servlet.CookieSameSiteSupplier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -17,11 +22,11 @@ import org.springframework.security.web.authentication.AnonymousAuthenticationFi
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
-
-import com.curso.pv.security.Autoridades;
-import com.curso.pv.security.FiltroUsuarioActivo;
-import com.curso.pv.security.UsuariosDetailsService;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
 @Configuration
 @EnableWebSecurity
@@ -32,9 +37,19 @@ public class SecurityConfig {
                                                  HttpSessionSecurityContextRepository contextoRepositorio,
                                                  UsuariosDetailsService usuarios) throws Exception {
         http
-                // VULNERABILIDAD: sin proteccion CSRF
-                .csrf(csrf -> csrf.disable())
-                .cors(cors -> { })
+                // DEFENSA (CSRF): token en cookie legible por la SPA, que lo devuelve
+                // en la cabecera X-XSRF-TOKEN. Se usa el handler sin XOR para que el
+                // valor de la cookie coincida con la cabecera. Login y registro quedan
+                // exentos porque antes de autenticarse todavia no hay token disponible.
+                .csrf(csrf -> csrf
+                        .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                        .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
+                        .ignoringRequestMatchers(
+                                PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/api/auth/login"),
+                                PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/api/auth/registro")))
+                // DEFENSA (CSRF): emite la cookie XSRF-TOKEN en cada respuesta
+                // para que la SPA pueda devolver el token en X-XSRF-TOKEN.
+                .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
                 // DEFENSA (XSS): cabeceras de seguridad para la API y el reporte HTML
                 .headers(headers -> headers
                         .contentSecurityPolicy(csp -> csp.policyDirectives(
@@ -88,6 +103,13 @@ public class SecurityConfig {
                 .addFilterAfter(new FiltroUsuarioActivo(usuarios), AnonymousAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    @Bean
+    public CookieSameSiteSupplier cookieDeSesionMismoSitio() {
+        // DEFENSA (CSRF): refuerzo en codigo del SameSite de la cookie de sesion,
+        // ademas de la configuracion en application.yml.
+        return CookieSameSiteSupplier.ofStrict().whenHasName("PVSESSION");
     }
 
     @Bean
