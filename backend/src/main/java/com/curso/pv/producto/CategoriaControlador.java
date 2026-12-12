@@ -34,10 +34,7 @@ public class CategoriaControlador {
 
     @GetMapping("/{id}")
     public Categoria obtener(@PathVariable Long id) {
-        return servicio.listarCategorias().stream()
-                .filter(c -> c.getId().equals(id))
-                .findFirst()
-                .orElse(null);
+        return servicio.obtenerCategoria(id);
     }
 
     @PostMapping
@@ -47,5 +44,6 @@ public class CategoriaControlador {
 
     @DeleteMapping("/{id}")
     public void eliminar(@PathVariable Long id) {
+        servicio.eliminarCategoria(id);
     }
 }
