@@ -5,7 +5,8 @@ Proyecto de un punto de venta para el curso de cyberseguridad aplicada que tiene
 
 ```
 punto-venta-no-seguro/
-├─ docker-compose.yml       # mysql + backend + frontend + adminer
+├─ docker-compose.yml       # mysql + backend + frontend
+├─ docker-compose.dev.yml   # desarrollo: MySQL en 127.0.0.1:3307 y adminer
 ├─ .env.example
 ├─ backend/                 # Spring Boot 4.1.0 + Java 21 (Maven Wrapper)
 ├─ frontend/                # React 19 + Vite 6
@@ -22,9 +23,14 @@ docker compose up --build
 | Servicio | URL | Credenciales |
 |---|---|---|
 | Frontend | http://localhost:5173 | - |
-| Backend API | http://localhost:8080/api/salud | - |
-| Adminer (BD) | http://localhost:8081 | servidor `mysql`, usuario y password de tu `.env` |
-| MySQL (host) | localhost:3307 | las de tu `.env` |
+| Backend API | http://localhost:5173/api/salud (solo a través de nginx) | - |
+
+Solo el frontend publica un puerto. Para tener MySQL en `127.0.0.1:3307` y Adminer
+en `127.0.0.1:8081` se agrega el archivo de desarrollo:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+```
 
 Usuarios sembrados (VULNERABILIDAD: passwords en texto plano):
 - `admin` / `admin` (ADMIN)
@@ -63,7 +69,7 @@ build y hace proxy de `/api` al backend, de modo que la sesión viaja por cookie
 ## Desarrollo local (fuera de Docker)
 
 ```bash
-# backend (necesita MySQL escuchando en localhost:3307)
+# backend (necesita MySQL de docker-compose.dev.yml en localhost:3307 y DB_USER/DB_PASSWORD en el entorno)
 cd backend && ./mvnw spring-boot:run
 
 # frontend
