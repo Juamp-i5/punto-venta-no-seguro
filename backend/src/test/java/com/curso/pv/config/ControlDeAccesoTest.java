@@ -129,6 +129,16 @@ class ControlDeAccesoTest {
         mvc.perform(get("/api/reportes/ventas").session(sesion)).andExpect(status().isOk());
     }
 
+    // ---------- HTTP Basic: no hay otra puerta de entrada que el login ----------
+
+    @Test
+    void httpBasicNoAutenticaAunqueLasCredencialesSeanCorrectas() throws Exception {
+        String basic = java.util.Base64.getEncoder().encodeToString("admin:admin".getBytes());
+
+        mvc.perform(get("/api/reportes/ventas").header("Authorization", "Basic " + basic))
+                .andExpect(status().isUnauthorized());
+    }
+
     private MockHttpSession iniciarSesion(String username, String password) throws Exception {
         String cuerpo = "{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}";
 
