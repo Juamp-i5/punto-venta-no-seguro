@@ -12,6 +12,7 @@ import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -42,6 +43,11 @@ public class ManejadorGlobalDeErrores {
     @ExceptionHandler({HttpMessageNotReadableException.class, TypeMismatchException.class})
     public ResponseEntity<Map<String, Object>> manejarPeticionInvalida(Exception excepcion) {
         return responder(HttpStatus.BAD_REQUEST, "Petición inválida");
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, Object>> manejarArchivoGrande(MaxUploadSizeExceededException excepcion) {
+        return responder(HttpStatus.CONTENT_TOO_LARGE, "La imagen no puede pesar más de 2 MB");
     }
 
     @ExceptionHandler(Exception.class)
