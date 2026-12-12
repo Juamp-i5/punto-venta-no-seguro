@@ -1,7 +1,5 @@
 package com.curso.pv.config;
 
-import com.curso.pv.security.Autoridades;
-import com.curso.pv.security.UsuariosDetailsService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -15,10 +13,15 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
+
+import com.curso.pv.security.Autoridades;
+import com.curso.pv.security.FiltroUsuarioActivo;
+import com.curso.pv.security.UsuariosDetailsService;
 
 @Configuration
 @EnableWebSecurity
@@ -26,7 +29,8 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain cadenaDeSeguridad(HttpSecurity http,
-                                                 HttpSessionSecurityContextRepository contextoRepositorio) throws Exception {
+                                                 HttpSessionSecurityContextRepository contextoRepositorio,
+                                                 UsuariosDetailsService usuarios) throws Exception {
         http
                 // VULNERABILIDAD: sin proteccion CSRF
                 .csrf(csrf -> csrf.disable())
@@ -79,7 +83,9 @@ public class SecurityConfig {
 
                 .httpBasic(basic -> basic.disable())
                 .formLogin(form -> form.disable())
-                .logout(logout -> logout.disable());
+                .logout(logout -> logout.disable())
+
+                .addFilterAfter(new FiltroUsuarioActivo(usuarios), AnonymousAuthenticationFilter.class);
 
         return http.build();
     }
