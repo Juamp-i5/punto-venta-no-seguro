@@ -16,7 +16,11 @@ export default function Login() {
       await login(form.username, form.password)
       navegar('/')
     } catch (e) {
-      setError(e.response?.data?.error ?? 'No se pudo iniciar sesion')
+      if (e.response?.status === 429) {
+        setError('Demasiados intentos, espera un minuto')
+      } else {
+        setError(e.response?.data?.error ?? 'No se pudo iniciar sesion')
+      }
     }
   }
 

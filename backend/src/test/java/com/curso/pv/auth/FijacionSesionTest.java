@@ -1,5 +1,6 @@
 package com.curso.pv.auth;
 
+import com.curso.pv.security.LimiteIntentosLogin;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpSession;
@@ -31,7 +32,7 @@ class FijacionSesionTest {
                         List.of(new SimpleGrantedAuthority("ROL_VENDEDOR")));
         HttpSessionSecurityContextRepository repository = new HttpSessionSecurityContextRepository();
 
-        AuthControlador controlador = new AuthControlador(authenticationManager, repository, null);
+        AuthControlador controlador = new AuthControlador(authenticationManager, repository, null, new LimiteIntentosLogin());
         MockHttpServletRequest request = new MockHttpServletRequest();
         MockHttpSession session = new MockHttpSession();
         request.setSession(session);
@@ -52,7 +53,7 @@ class FijacionSesionTest {
                         List.of(new SimpleGrantedAuthority("ROL_VENDEDOR")));
         HttpSessionSecurityContextRepository repository = new HttpSessionSecurityContextRepository();
 
-        AuthControlador controlador = new AuthControlador(authenticationManager, repository, null);
+        AuthControlador controlador = new AuthControlador(authenticationManager, repository, null, new LimiteIntentosLogin());
         MockHttpServletRequest request = new MockHttpServletRequest();
         MockHttpSession session = new MockHttpSession();
         request.setSession(session);

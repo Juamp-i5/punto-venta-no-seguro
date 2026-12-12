@@ -1,5 +1,6 @@
 package com.curso.pv.auth;
 
+import com.curso.pv.security.LimiteIntentosLogin;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import com.curso.pv.common.ManejadorGlobalDeErrores;
 import com.curso.pv.log.ServicioAuditoria;
@@ -50,7 +51,7 @@ class SesionSeguraHttpTest {
                 mock(UsuarioConsultas.class), mock(ServicioAuditoria.class), new BCryptPasswordEncoder());
 
         mvc = MockMvcBuilders
-                .standaloneSetup(new AuthControlador(manager, new HttpSessionSecurityContextRepository(), servicio))
+                .standaloneSetup(new AuthControlador(manager, new HttpSessionSecurityContextRepository(), servicio, new LimiteIntentosLogin()))
                 .setControllerAdvice(new ManejadorGlobalDeErrores())
                 .build();
     }
@@ -84,7 +85,7 @@ class SesionSeguraHttpTest {
         // Sin el manejador global (hoy responde 200 con stacktrace a todo, se corrige aparte)
         MockMvc sinManejador = MockMvcBuilders.standaloneSetup(new AuthControlador(
                 mock(AuthenticationManager.class), new HttpSessionSecurityContextRepository(),
-                mock(AuthServicio.class))).build();
+                mock(AuthServicio.class), new LimiteIntentosLogin())).build();
 
         sinManejador.perform(post("/api/auth/fijar-sesion").param("sessionId", "abc"))
                 .andExpect(status().isNotFound());

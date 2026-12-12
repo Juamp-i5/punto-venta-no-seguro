@@ -1,5 +1,6 @@
 package com.curso.pv.common;
 
+import com.curso.pv.security.LimiteIntentosLogin;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
@@ -84,7 +85,7 @@ class DatosSensiblesTest {
 
         mvc = MockMvcBuilders.standaloneSetup(
                         new AuthControlador(manager, new HttpSessionSecurityContextRepository(),
-                                new AuthServicio(usuarios, consultas, auditoria, codificador)),
+                                new AuthServicio(usuarios, consultas, auditoria, codificador), new LimiteIntentosLogin()),
                         new UsuarioControlador(new UsuarioServicio(usuarios, consultas, auditoria, actual, codificador)),
                         new PagoControlador(new PagoServicio(pagos, ventas, auditoria, actual)))
                 .setControllerAdvice(new ManejadorGlobalDeErrores())
