@@ -24,6 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import com.curso.pv.cliente.ClienteRepositorio;
 import com.curso.pv.common.ManejadorGlobalDeErrores;
 import com.curso.pv.log.ServicioAuditoria;
 import com.curso.pv.pago.Pago;
@@ -65,6 +66,8 @@ class BolaVentasYPagosTest {
         Venta ajena = venta(13L, OTRO);
         when(ventas.findById(12L)).thenReturn(Optional.of(mia));
         when(ventas.findById(13L)).thenReturn(Optional.of(ajena));
+        when(ventas.buscarParaCobrar(12L)).thenReturn(Optional.of(mia));
+        when(ventas.buscarParaCobrar(13L)).thenReturn(Optional.of(ajena));
         when(ventas.findAll()).thenReturn(List.of(mia, ajena));
         when(ventas.findByUsuarioId(YO)).thenReturn(List.of(mia));
         when(ventas.findByClienteId(1L)).thenReturn(List.of(mia, ajena));
@@ -75,7 +78,7 @@ class BolaVentasYPagosTest {
         when(pagos.save(any(Pago.class))).thenAnswer(i -> i.getArgument(0));
 
         ServicioAuditoria auditoria = mock(ServicioAuditoria.class);
-        ventaServicio = new VentaServicio(ventas, mock(VentaConsultas.class), items, productos,
+        ventaServicio = new VentaServicio(ventas, mock(VentaConsultas.class), items, productos, mock(ClienteRepositorio.class),
                 mock(MovimientoInventarioRepositorio.class), mock(MovimientoConsultas.class),
                 auditoria, sesion);
         mvc = MockMvcBuilders.standaloneSetup(

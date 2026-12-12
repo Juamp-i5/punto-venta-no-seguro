@@ -64,9 +64,12 @@ public class PagoServicio {
         log.info("Procesando pago de la venta {}", ventaId);
 
         // Defensa BOLA: solo se cobra una venta que existe y es del usuario de la sesion (o ADMIN)
-        Venta venta = ventaVisible(ventaId);
+        Venta venta = visible(ventas.buscarParaCobrar(ventaId).orElse(null));
         if ("ANULADA".equals(venta.getEstado())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No se puede cobrar una venta anulada");
+        }
+        if (pagos.existsByVentaIdAndEstado(ventaId, "APROBADO")) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "La venta ya fue cobrada");
         }
 
         BigDecimal monto = venta.getTotal();
@@ -130,7 +133,10 @@ public class PagoServicio {
 
     /** 404 si la venta no existe o es ajena: no se revela que el id existe. */
     private Venta ventaVisible(Long ventaId) {
-        Venta venta = ventaId == null ? null : ventas.findById(ventaId).orElse(null);
+        return visible(ventaId == null ? null : ventas.findById(ventaId).orElse(null));
+    }
+
+    private Venta visible(Venta venta) {
         if (venta == null || !usuarioActual.puedeAcceder(venta.getUsuarioId())) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }

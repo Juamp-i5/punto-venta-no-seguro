@@ -8,5 +8,7 @@ public interface PagoRepositorio extends JpaRepository<Pago, Long> {
 
     List<Pago> findByVentaId(Long ventaId);
 
+    boolean existsByVentaIdAndEstado(Long ventaId, String estado);
+
     List<Pago> findByNumeroTarjetaEndingWith(String ultimos4);
 }

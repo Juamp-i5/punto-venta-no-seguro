@@ -53,7 +53,8 @@ public class ManejadorGlobalDeErrores {
 
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<Map<String, Object>> manejarEstado(ResponseStatusException excepcion) {
-        if (excepcion.getStatusCode().value() == 400 && excepcion.getReason() != null) {
+        int estado = excepcion.getStatusCode().value();
+        if ((estado == 400 || estado == 409) && excepcion.getReason() != null) {
             return responder(excepcion.getStatusCode(), excepcion.getReason());
         }
         return manejar(excepcion);
