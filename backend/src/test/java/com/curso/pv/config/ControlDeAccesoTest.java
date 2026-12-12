@@ -27,6 +27,7 @@ import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -139,6 +140,20 @@ class ControlDeAccesoTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    // ---------- Usuario desactivado con la sesion abierta ----------
+
+    @Test
+    void desactivarAUnUsuarioCierraLaSesionQueYaTenia() throws Exception {
+        ConfiguracionDePrueba.TEMPORAL_ACTIVO.set(true);
+        MockHttpSession sesion = iniciarSesion("temporal", "temporal");
+        mvc.perform(get("/api/reportes/resumen").session(sesion)).andExpect(status().isOk());
+
+        ConfiguracionDePrueba.TEMPORAL_ACTIVO.set(false);
+
+        mvc.perform(get("/api/reportes/resumen").session(sesion)).andExpect(status().isUnauthorized());
+        assertTrue(sesion.isInvalid(), "La sesion del usuario desactivado debe cerrarse");
+    }
+
     private MockHttpSession iniciarSesion(String username, String password) throws Exception {
         String cuerpo = "{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}";
 
@@ -160,6 +175,8 @@ class ControlDeAccesoTest {
     static class ConfiguracionDePrueba {
 
         private static final BCryptPasswordEncoder BCRYPT = new BCryptPasswordEncoder();
+        static final java.util.concurrent.atomic.AtomicBoolean TEMPORAL_ACTIVO =
+                new java.util.concurrent.atomic.AtomicBoolean(true);
 
         @Bean
         UsuariosDetailsService usuariosDetailsService() {
@@ -174,6 +191,12 @@ class ControlDeAccesoTest {
                     User.withUsername("admin")
                             .password(BCRYPT.encode("admin"))
                             .authorities(Autoridades.de("ADMIN"))
+                            .build());
+            when(servicio.loadUserByUsername("temporal")).thenAnswer(i ->
+                    User.withUsername("temporal")
+                            .password(BCRYPT.encode("temporal"))
+                            .authorities(Autoridades.de("VENDEDOR"))
+                            .disabled(!TEMPORAL_ACTIVO.get())
                             .build());
             when(servicio.loadUserByUsername("cliente")).thenAnswer(i ->
                     User.withUsername("cliente")
