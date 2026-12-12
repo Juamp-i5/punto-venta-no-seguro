@@ -159,7 +159,7 @@ class DatosSensiblesTest {
 
     @Test
     void crearUsuarioSigueGuardandoLaContrasena() throws Exception {
-        mvc.perform(json(post("/api/usuarios"), "{\"username\":\"n\",\"password\":\"" + CLAVE + "\"}"))
+        mvc.perform(json(post("/api/usuarios"), "{\"username\":\"n\",\"nombre\":\"Nuevo\",\"password\":\"" + CLAVE + "\"}"))
                 .andExpect(status().isOk());
 
         ArgumentCaptor<Usuario> guardado = ArgumentCaptor.forClass(Usuario.class);

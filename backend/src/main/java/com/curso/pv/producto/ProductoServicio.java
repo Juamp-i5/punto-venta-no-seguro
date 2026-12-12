@@ -4,9 +4,11 @@ import com.curso.pv.common.FiltrosConsulta;
 import com.curso.pv.common.SanitizadorHtml;
 import com.curso.pv.log.ServicioAuditoria;
 import com.curso.pv.security.UsuarioActual;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -82,34 +84,23 @@ public class ProductoServicio {
     }
 
     @Transactional
-    public Producto crear(Producto producto, MultipartFile imagen) {
-        // VULNERABILIDAD: ningun otro campo se valida ni se sanea
-        producto.setDescripcion(SanitizadorHtml.limpiarRico(producto.getDescripcion()));
+    public Producto crear(ProductoRequestDTO datos, MultipartFile imagen) {
+        Producto producto = new Producto();
+        copiar(datos, producto);
         if (imagen != null && !imagen.isEmpty()) {
             producto.setImagenPath(subirImagen(imagen, producto.getSku()));
         }
         Producto guardado = productos.save(producto);
         auditoria.registrar(usuarioActual.id(), usuarioActual.username(), "CREAR", "PRODUCTO",
-                guardado.getId(), producto);
+                guardado.getId(), datos);
         return guardado;
     }
 
     @Transactional
-    public Producto actualizar(Long id, Producto datos) {
-        Producto existente = productos.findById(id).orElse(null);
-        if (existente == null) {
-            return null;
-        }
-        existente.setSku(datos.getSku());
-        existente.setNombre(datos.getNombre());
-        // DEFENSA (XSS): la descripcion se guarda solo con HTML de la allowlist
-        existente.setDescripcion(SanitizadorHtml.limpiarRico(datos.getDescripcion()));
-        existente.setPrecio(datos.getPrecio());
-        existente.setCosto(datos.getCosto());
-        existente.setStock(datos.getStock());
-        existente.setStockMinimo(datos.getStockMinimo());
-        existente.setCategoriaId(datos.getCategoriaId());
-        existente.setActivo(datos.getActivo());
+    public Producto actualizar(Long id, ProductoRequestDTO datos) {
+        Producto existente = productos.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        copiar(datos, existente);
         Producto guardado = productos.save(existente);
         auditoria.registrar(usuarioActual.id(), usuarioActual.username(), "ACTUALIZAR", "PRODUCTO", id, datos);
         return guardado;
@@ -123,11 +114,29 @@ public class ProductoServicio {
     }
 
     @Transactional
-    public Categoria crearCategoria(Categoria categoria) {
+    public Categoria crearCategoria(CategoriaRequestDTO datos) {
+        Categoria categoria = new Categoria();
+        categoria.setNombre(datos.nombre());
+        categoria.setDescripcion(datos.descripcion());
         Categoria guardada = categorias.save(categoria);
         auditoria.registrar(usuarioActual.id(), usuarioActual.username(), "CREAR", "CATEGORIA",
-                guardada.getId(), categoria);
+                guardada.getId(), datos);
         return guardada;
+    }
+
+    private static void copiar(ProductoRequestDTO datos, Producto producto) {
+        producto.setSku(datos.sku());
+        producto.setNombre(datos.nombre());
+        // DEFENSA (XSS): la descripcion se guarda solo con HTML de la allowlist
+        producto.setDescripcion(SanitizadorHtml.limpiarRico(datos.descripcion()));
+        producto.setPrecio(datos.precio());
+        producto.setCosto(datos.costo());
+        producto.setStock(datos.stock());
+        producto.setStockMinimo(datos.stockMinimo());
+        producto.setCategoriaId(datos.categoriaId());
+        if (datos.activo() != null) {
+            producto.setActivo(datos.activo());
+        }
     }
 
     private List<Producto> sanearDescripciones(List<?> filas) {

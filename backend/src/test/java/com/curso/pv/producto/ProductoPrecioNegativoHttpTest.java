@@ -30,6 +30,6 @@ class ProductoPrecioNegativoHttpTest {
                                 + "\"precio\":-1,\"costo\":18.50,\"stock\":35,\"stockMinimo\":10}"))
                 .andExpect(status().isBadRequest());
 
-        verify(servicio, never()).actualizar(anyLong(), any(Producto.class));
+        verify(servicio, never()).actualizar(anyLong(), any(ProductoRequestDTO.class));
     }
 }

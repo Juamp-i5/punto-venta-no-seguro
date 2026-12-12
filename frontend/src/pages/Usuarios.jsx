@@ -20,7 +20,6 @@ export default function Usuarios() {
     evento.preventDefault()
     setError(null)
     try {
-      // VULNERABILIDAD (BAC): la API acepta el rol y la contrasena desde el cliente
       if (editando) {
         await cliente.put(`/usuarios/${editando}`, form)
       } else {
@@ -36,7 +35,6 @@ export default function Usuarios() {
 
   const buscar = async (evento) => {
     evento.preventDefault()
-    // VULNERABILIDAD (SQLi): el texto se concatena en la consulta
     const { data } = await cliente.get('/usuarios/buscar', { params: { texto } })
     setUsuarios(data)
   }
