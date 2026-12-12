@@ -93,6 +93,7 @@ class MassAssignmentHttpTest {
         when(productos.findById(1L)).thenReturn(Optional.of(producto));
 
         when(ventas.findById(12L)).thenReturn(Optional.of(venta(12L, "COMPLETADA")));
+        when(ventas.buscarParaCobrar(12L)).thenReturn(Optional.of(venta(12L, "COMPLETADA")));
         when(ventas.save(any(Venta.class))).thenAnswer(i -> i.getArgument(0));
         when(pagos.save(any(Pago.class))).thenAnswer(i -> i.getArgument(0));
         when(clientes.save(any(Cliente.class))).thenAnswer(i -> i.getArgument(0));
@@ -102,7 +103,7 @@ class MassAssignmentHttpTest {
 
         ServicioAuditoria auditoria = mock(ServicioAuditoria.class);
         VentaServicio ventaServicio = new VentaServicio(ventas, mock(VentaConsultas.class),
-                mock(VentaItemRepositorio.class), productos, mock(MovimientoInventarioRepositorio.class),
+                mock(VentaItemRepositorio.class), productos, clientes, mock(MovimientoInventarioRepositorio.class),
                 mock(MovimientoConsultas.class), auditoria, sesion);
 
         ProductoServicio productoServicio = new ProductoServicio(productos, mock(ProductoConsultas.class),

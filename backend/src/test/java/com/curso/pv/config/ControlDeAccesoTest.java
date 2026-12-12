@@ -7,6 +7,7 @@ import com.curso.pv.reporte.ReporteControlador;
 import com.curso.pv.reporte.ReporteServicio;
 import com.curso.pv.security.Autoridades;
 import com.curso.pv.security.UsuariosDetailsService;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +23,7 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.context.web.WebAppConfiguration;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
@@ -77,19 +79,19 @@ class ControlDeAccesoTest {
 
     @Test
     void clienteAutenticadoNoAccedeALaApi() throws Exception {
-        MockHttpSession sesion = iniciarSesion("cliente", "cliente");
+        Sesion sesion = iniciarSesion("cliente", "cliente");
 
-        mvc.perform(get("/api/configuracion").session(sesion))
+        mvc.perform(get("/api/configuracion").session(sesion.http()))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void losEndpointsQueVolcabanSecretosYaNoExisten() throws Exception {
-        MockHttpSession sesion = iniciarSesion("vendedor", "vendedor");
+        Sesion sesion = iniciarSesion("vendedor", "vendedor");
 
         for (String ruta : new String[]{"/api/diagnostico", "/api/configuracion",
                 "/api/configuracion/variables", "/api/auth/sesion", "/api/pagos/configuracion"}) {
-            mvc.perform(get(ruta).session(sesion)).andExpect(status().isNotFound());
+            mvc.perform(get(ruta).session(sesion.http())).andExpect(status().isNotFound());
         }
     }
 
@@ -97,37 +99,37 @@ class ControlDeAccesoTest {
 
     @Test
     void vendedorNoAccedeAFuncionesDeAdmin() throws Exception {
-        MockHttpSession sesion = iniciarSesion("vendedor", "vendedor");
+        Sesion sesion = iniciarSesion("vendedor", "vendedor");
 
-        mvc.perform(get("/api/usuarios").session(sesion)).andExpect(status().isForbidden());
-        mvc.perform(put("/api/usuarios/3").session(sesion)
+        mvc.perform(get("/api/usuarios").session(sesion.http())).andExpect(status().isForbidden());
+        mvc.perform(conCsrf(put("/api/usuarios/3"), sesion)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"rol\":\"ADMIN\"}"))
                 .andExpect(status().isForbidden());
-        mvc.perform(post("/api/usuarios/1/password").session(sesion)
+        mvc.perform(conCsrf(post("/api/usuarios/1/password"), sesion)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"password\":\"x\"}"))
                 .andExpect(status().isForbidden());
-        mvc.perform(get("/api/reportes/ventas").session(sesion)).andExpect(status().isForbidden());
-        mvc.perform(post("/api/integraciones/consultar-url").session(sesion).param("url", "http://x"))
+        mvc.perform(get("/api/reportes/ventas").session(sesion.http())).andExpect(status().isForbidden());
+        mvc.perform(conCsrf(post("/api/integraciones/consultar-url"), sesion).param("url", "http://x"))
                 .andExpect(status().isForbidden());
-        mvc.perform(post("/api/ventas/1/anular").session(sesion)).andExpect(status().isForbidden());
-        mvc.perform(delete("/api/productos/1").session(sesion)).andExpect(status().isForbidden());
-        mvc.perform(put("/api/productos/1").session(sesion)).andExpect(status().isForbidden());
-        mvc.perform(post("/api/categorias").session(sesion)).andExpect(status().isForbidden());
-        mvc.perform(delete("/api/clientes/1").session(sesion)).andExpect(status().isForbidden());
+        mvc.perform(conCsrf(post("/api/ventas/1/anular"), sesion)).andExpect(status().isForbidden());
+        mvc.perform(conCsrf(delete("/api/productos/1"), sesion)).andExpect(status().isForbidden());
+        mvc.perform(conCsrf(put("/api/productos/1"), sesion)).andExpect(status().isForbidden());
+        mvc.perform(conCsrf(post("/api/categorias"), sesion)).andExpect(status().isForbidden());
+        mvc.perform(conCsrf(delete("/api/clientes/1"), sesion)).andExpect(status().isForbidden());
     }
 
     @Test
     void vendedorSigueViendoElResumenDelInicio() throws Exception {
-        MockHttpSession sesion = iniciarSesion("vendedor", "vendedor");
+        Sesion sesion = iniciarSesion("vendedor", "vendedor");
 
-        mvc.perform(get("/api/reportes/resumen").session(sesion)).andExpect(status().isOk());
+        mvc.perform(get("/api/reportes/resumen").session(sesion.http())).andExpect(status().isOk());
     }
 
     @Test
     void adminSiAccedeALosReportes() throws Exception {
-        MockHttpSession sesion = iniciarSesion("admin", "admin");
+        Sesion sesion = iniciarSesion("admin", "admin");
 
-        mvc.perform(get("/api/reportes/ventas").session(sesion)).andExpect(status().isOk());
+        mvc.perform(get("/api/reportes/ventas").session(sesion.http())).andExpect(status().isOk());
     }
 
     // ---------- HTTP Basic: no hay otra puerta de entrada que el login ----------
@@ -145,16 +147,16 @@ class ControlDeAccesoTest {
     @Test
     void desactivarAUnUsuarioCierraLaSesionQueYaTenia() throws Exception {
         ConfiguracionDePrueba.TEMPORAL_ACTIVO.set(true);
-        MockHttpSession sesion = iniciarSesion("temporal", "temporal");
-        mvc.perform(get("/api/reportes/resumen").session(sesion)).andExpect(status().isOk());
+        Sesion sesion = iniciarSesion("temporal", "temporal");
+        mvc.perform(get("/api/reportes/resumen").session(sesion.http())).andExpect(status().isOk());
 
         ConfiguracionDePrueba.TEMPORAL_ACTIVO.set(false);
 
-        mvc.perform(get("/api/reportes/resumen").session(sesion)).andExpect(status().isUnauthorized());
-        assertTrue(sesion.isInvalid(), "La sesion del usuario desactivado debe cerrarse");
+        mvc.perform(get("/api/reportes/resumen").session(sesion.http())).andExpect(status().isUnauthorized());
+        assertTrue(sesion.http().isInvalid(), "La sesion del usuario desactivado debe cerrarse");
     }
 
-    private MockHttpSession iniciarSesion(String username, String password) throws Exception {
+    private Sesion iniciarSesion(String username, String password) throws Exception {
         String cuerpo = "{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}";
 
         MvcResult resultado = mvc.perform(post("/api/auth/login")
@@ -165,7 +167,21 @@ class ControlDeAccesoTest {
 
         MockHttpSession sesion = (MockHttpSession) resultado.getRequest().getSession(false);
         assertNotNull(sesion, "El login debe crear una sesion");
-        return sesion;
+        Cookie csrf = resultado.getResponse().getCookie("XSRF-TOKEN");
+        assertNotNull(csrf, "El login debe emitir la cookie XSRF-TOKEN");
+        return new Sesion(sesion, csrf);
+    }
+
+    private MockHttpServletRequestBuilder conCsrf(MockHttpServletRequestBuilder peticion, Sesion sesion) {
+        return peticion.session(sesion.http())
+                .cookie(sesion.csrf())
+                .header("X-XSRF-TOKEN", sesion.csrfToken());
+    }
+
+    private record Sesion(MockHttpSession http, Cookie csrf) {
+        String csrfToken() {
+            return csrf.getValue();
+        }
     }
 
     @Configuration

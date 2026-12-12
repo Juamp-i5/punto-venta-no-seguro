@@ -15,6 +15,8 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.curso.pv.cliente.Cliente;
+import com.curso.pv.cliente.ClienteRepositorio;
 import com.curso.pv.common.FiltrosConsulta;
 import com.curso.pv.common.SanitizadorHtml;
 import com.curso.pv.log.ServicioAuditoria;
@@ -36,6 +38,7 @@ private final VentaRepositorio ventas;
     private final VentaConsultas consultasVenta;
     private final VentaItemRepositorio items;
     private final ProductoRepositorio productos;
+    private final ClienteRepositorio clientes;
     private final MovimientoInventarioRepositorio movimientos;
     private final MovimientoConsultas consultasMovimiento;
     private final ServicioAuditoria auditoria;
@@ -45,6 +48,7 @@ private final VentaRepositorio ventas;
                          VentaConsultas consultasVenta,
                          VentaItemRepositorio items,
                          ProductoRepositorio productos,
+                         ClienteRepositorio clientes,
                          MovimientoInventarioRepositorio movimientos,
                          MovimientoConsultas consultasMovimiento,
                          ServicioAuditoria auditoria,
@@ -53,6 +57,7 @@ private final VentaRepositorio ventas;
         this.consultasVenta = consultasVenta;
         this.items = items;
         this.productos = productos;
+        this.clientes = clientes;
         this.movimientos = movimientos;
         this.consultasMovimiento = consultasMovimiento;
         this.auditoria = auditoria;
@@ -141,6 +146,17 @@ private final VentaRepositorio ventas;
         return producto;
     }
 
+    private Long clienteDisponible(Long clienteId) {
+        if (clienteId == null) {
+            return null;
+        }
+        Cliente cliente = clientes.findById(clienteId).orElse(null);
+        if (cliente == null || Boolean.FALSE.equals(cliente.getActivo())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cliente no disponible");
+        }
+        return clienteId;
+    }
+
     private int validarPositiva(Integer cantidad) {
         if (cantidad == null || cantidad <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La cantidad debe ser mayor a 0");
@@ -187,7 +203,7 @@ private final VentaRepositorio ventas;
         venta.setFolio(generarFolio());
 
         // El cliente de la venta si se elige en la peticion; el vendedor no (ver abajo)
-        venta.setClienteId(datos.clienteId());
+        venta.setClienteId(clienteDisponible(datos.clienteId()));
         // Defensa BOLA: el vendedor siempre es el de la sesion; un usuarioId en la peticion se ignora
         venta.setUsuarioId(usuarioActual.id());
         // DEFENSA (XSS): las observaciones se guardan como texto plano

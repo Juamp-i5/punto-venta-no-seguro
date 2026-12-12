@@ -82,6 +82,7 @@ public class ProductoServicio {
 
     @Transactional
     public Producto crear(ProductoRequestDTO datos, MultipartFile imagen) {
+        validarCategoria(datos.categoriaId());
         Producto producto = new Producto();
         copiar(datos, producto);
         if (imagen != null && !imagen.isEmpty()) {
@@ -97,6 +98,7 @@ public class ProductoServicio {
     public Producto actualizar(Long id, ProductoRequestDTO datos) {
         Producto existente = productos.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        validarCategoria(datos.categoriaId());
         copiar(datos, existente);
         Producto guardado = productos.save(existente);
         auditoria.registrar(usuarioActual.id(), usuarioActual.username(), "ACTUALIZAR", "PRODUCTO", id, datos);
@@ -119,6 +121,12 @@ public class ProductoServicio {
         auditoria.registrar(usuarioActual.id(), usuarioActual.username(), "CREAR", "CATEGORIA",
                 guardada.getId(), datos);
         return guardada;
+    }
+
+    private void validarCategoria(Long categoriaId) {
+        if (categoriaId != null && !categorias.existsById(categoriaId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La categoria no existe");
+        }
     }
 
     private static void copiar(ProductoRequestDTO datos, Producto producto) {

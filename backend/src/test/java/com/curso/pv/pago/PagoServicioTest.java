@@ -42,6 +42,7 @@ public class PagoServicioTest {
         com.curso.pv.venta.Venta venta = new com.curso.pv.venta.Venta();
         venta.setUsuarioId(7L);
         when(ventas.findById(1L)).thenReturn(java.util.Optional.of(venta));
+        when(ventas.buscarParaCobrar(1L)).thenReturn(java.util.Optional.of(venta));
         when(usuarioActual.id()).thenReturn(7L);
         when(usuarioActual.puedeAcceder(any())).thenCallRealMethod();
 
