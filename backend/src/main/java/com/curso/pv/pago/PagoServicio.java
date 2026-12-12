@@ -1,9 +1,13 @@
 package com.curso.pv.pago;
 
-import com.curso.pv.log.ServicioAuditoria;
-import com.curso.pv.security.UsuarioActual;
-import com.curso.pv.venta.Venta;
-import com.curso.pv.venta.VentaRepositorio;
+import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -11,13 +15,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.math.BigDecimal;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
-import java.util.UUID;
+import com.curso.pv.log.ServicioAuditoria;
+import com.curso.pv.security.UsuarioActual;
+import com.curso.pv.venta.Venta;
+import com.curso.pv.venta.VentaRepositorio;
 
 @Service
 public class PagoServicio {
@@ -44,25 +45,31 @@ public class PagoServicio {
      * 4 digitos (reporte "cifrado en reposo" 03): el PAN completo nunca llega a la base.
      */
     @Transactional
-    public Map<String, Object> procesar(Map<String, Object> datos) {
+    public Map<String, Object> procesar(PagoRequestDTO datos) {
         Map<String, Object> respuesta = new HashMap<>();
 
-        Long ventaId = Long.valueOf(String.valueOf(datos.get("ventaId")));
-        String metodo = (String) datos.getOrDefault("metodo", "TARJETA");
-        String titular = (String) datos.get("titular");
-        String numeroTarjeta = (String) datos.get("numeroTarjeta");
-        String vencimiento = (String) datos.get("fechaVencimiento");
+        Long ventaId = datos.ventaId();
+        String metodo = datos.metodo() != null ? datos.metodo() : "TARJETA";
+        String titular = null;
+        String numeroTarjeta = null;
+        String vencimiento = null;
+        if ("TARJETA".equals(metodo)) {
+            validarTarjeta(datos);
+            titular = datos.titular();
+            numeroTarjeta = datos.numeroTarjeta();
+            vencimiento = datos.fechaVencimiento();
+        }
 
         // Ni llaves de la pasarela ni datos de la tarjeta en el log
         log.info("Procesando pago de la venta {}", ventaId);
 
         // Defensa BOLA: solo se cobra una venta que existe y es del usuario de la sesion (o ADMIN)
-        ventaVisible(ventaId);
+        Venta venta = ventaVisible(ventaId);
+        if ("ANULADA".equals(venta.getEstado())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No se puede cobrar una venta anulada");
+        }
 
-        // VULNERABILIDAD: no se valida que el monto coincida con el total de la venta
-        BigDecimal monto = datos.get("monto") != null
-                ? new BigDecimal(String.valueOf(datos.get("monto")))
-                : BigDecimal.ZERO;
+        BigDecimal monto = venta.getTotal();
 
         Pago pago = new Pago();
         pago.setVentaId(ventaId);
@@ -89,6 +96,15 @@ public class PagoServicio {
         respuesta.put("monto", guardado.getMonto());
         respuesta.put("numeroTarjeta", PagoRespuestaDTO.enmascarar(guardado.getNumeroTarjeta()));
         return respuesta;
+    }
+
+    private static void validarTarjeta(PagoRequestDTO datos) {
+        String digitos = datos.numeroTarjeta() == null ? "" : datos.numeroTarjeta().replaceAll("\\D", "");
+        if (datos.titular() == null || datos.titular().isBlank()
+                || digitos.length() < 12 || digitos.length() > 19
+                || datos.fechaVencimiento() == null || datos.fechaVencimiento().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Datos de tarjeta incompletos o no validos");
+        }
     }
 
     /** Deja solo los ultimos 4 digitos; un numero de menos de 12 digitos no es una tarjeta y no se guarda. */

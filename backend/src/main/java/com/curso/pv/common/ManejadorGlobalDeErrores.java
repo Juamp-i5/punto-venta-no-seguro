@@ -1,5 +1,8 @@
 package com.curso.pv.common;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
@@ -12,9 +15,7 @@ import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-
-import java.util.HashMap;
-import java.util.Map;
+import org.springframework.web.server.ResponseStatusException;
 
 // Al cliente solo se le devuelve un mensaje generico y el codigo HTTP correcto;
 // el detalle tecnico (clase, mensaje y stack trace) se queda en el log del servidor.
@@ -42,6 +43,14 @@ public class ManejadorGlobalDeErrores {
     @ExceptionHandler({HttpMessageNotReadableException.class, TypeMismatchException.class})
     public ResponseEntity<Map<String, Object>> manejarPeticionInvalida(Exception excepcion) {
         return responder(HttpStatus.BAD_REQUEST, "Petición inválida");
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String, Object>> manejarEstado(ResponseStatusException excepcion) {
+        if (excepcion.getStatusCode().value() == 400 && excepcion.getReason() != null) {
+            return responder(excepcion.getStatusCode(), excepcion.getReason());
+        }
+        return manejar(excepcion);
     }
 
     @ExceptionHandler(Exception.class)

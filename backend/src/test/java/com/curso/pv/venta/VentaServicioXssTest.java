@@ -69,9 +69,7 @@ class VentaServicioXssTest {
         when(productos.save(any(Producto.class))).thenAnswer(inv -> inv.getArgument(0));
         when(movimientos.save(any(MovimientoInventario.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        Map<String, Object> datos = new HashMap<>();
-        datos.put("observaciones", PAYLOAD);
-        datos.put("descuento", 0);
+        CheckoutRequestDTO datos = new CheckoutRequestDTO(null, PAYLOAD, BigDecimal.ZERO);
 
         Map<String, Object> resultado = servicio.checkout(datos, request);
 

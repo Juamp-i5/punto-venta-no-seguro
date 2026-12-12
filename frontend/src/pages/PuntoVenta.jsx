@@ -7,7 +7,7 @@ export default function PuntoVenta() {
   const [productos, setProductos] = useState([])
   const [carrito, setCarrito] = useState([])
   const [busqueda, setBusqueda] = useState('')
-  const [checkout, setCheckout] = useState({ clienteId: '', usuarioId: '', descuento: 0, observaciones: '' })
+  const [checkout, setCheckout] = useState({ clienteId: '', descuento: 0, observaciones: '' })
   const [cantidadesSel, setCantidadesSel] = useState({})
   const [error, setError] = useState(null)
 
@@ -26,11 +26,10 @@ export default function PuntoVenta() {
 
   const agregar = async (producto, cantidad = 1) => {
     try {
-      // VULNERABILIDAD: el precio lo manda el navegador y el backend lo acepta sin
-      // compararlo con la base de datos, por lo que se puede alterar el precio de venta
+      // Solo producto y cantidad: el precio lo pone el servidor desde la base
       const cantidadNum = Number(cantidad)
       const { data } = await cliente.post('/ventas/carrito', null, {
-        params: { productoId: producto.id, cantidad: cantidadNum, precio: producto.precio },
+        params: { productoId: producto.id, cantidad: cantidadNum },
       })
       setCarrito(data)
     } catch (e) {
@@ -50,20 +49,25 @@ export default function PuntoVenta() {
       setCarrito(data)
       return
     }
-    const { data } = await cliente.put(`/ventas/carrito/${indice}`, null, {
-      params: { cantidad },
-    })
-    setCarrito(data)
+    try {
+      const { data } = await cliente.put(`/ventas/carrito/${indice}`, null, {
+        params: { cantidad },
+      })
+      setCarrito(data)
+      setError(null)
+    } catch (e) {
+      // Por ejemplo, 400 "Stock insuficiente"
+      setError(e.response?.data ?? e.message)
+    }
   }
 
   const finalizar = async (evento) => {
     evento.preventDefault()
     setError(null)
     try {
-      // VULNERABILIDAD: el descuento y el usuario los decide el cliente
+      // El vendedor es el de la sesion y el descuento lo limita el servidor (max. 20%)
       const { data } = await cliente.post('/ventas/checkout', {
         clienteId: checkout.clienteId || null,
-        usuarioId: checkout.usuarioId || null,
         descuento: Number(checkout.descuento) || 0,
         observaciones: checkout.observaciones,
       })
@@ -168,18 +172,11 @@ export default function PuntoVenta() {
           </label>
 
           <label>
-            Vendedor (id)
-            <input
-              value={checkout.usuarioId}
-              onChange={(e) => setCheckout({ ...checkout, usuarioId: e.target.value })}
-            />
-          </label>
-
-          <label>
-            Descuento
+            Descuento (máx. 20% del subtotal)
             <input
               type="number"
               step="0.01"
+              min="0"
               value={checkout.descuento}
               onChange={(e) => setCheckout({ ...checkout, descuento: e.target.value })}
             />

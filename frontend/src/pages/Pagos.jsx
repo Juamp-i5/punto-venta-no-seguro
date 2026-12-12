@@ -14,7 +14,6 @@ export default function Pagos() {
     titular: '',
     numeroTarjeta: '',
     fechaVencimiento: '',
-    monto: '',
   })
   const [respuesta, setRespuesta] = useState(null)
   const [error, setError] = useState(null)
@@ -87,11 +86,7 @@ export default function Pagos() {
           </>
         )}
 
-        <label>
-          Monto
-          <input type="number" step="0.01" value={form.monto} onChange={(e) => setForm({ ...form, monto: e.target.value })} />
-        </label>
-
+        {/* Sin campo de monto: el servidor cobra el total de la venta */}
         <button type="submit">Procesar pago</button>
         <button type="button" onClick={() => navegar('/punto-venta')}>
           Ir al punto de venta

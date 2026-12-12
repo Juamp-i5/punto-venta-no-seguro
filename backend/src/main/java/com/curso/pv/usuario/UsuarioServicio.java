@@ -2,9 +2,11 @@ package com.curso.pv.usuario;
 
 import com.curso.pv.security.UsuarioActual;
 import com.curso.pv.log.ServicioAuditoria;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.HashMap;
 import java.util.List;
@@ -52,12 +54,13 @@ public class UsuarioServicio {
     }
 
     @Transactional
-    public Usuario crear(Usuario usuario) {
-        // VULNERABILIDAD: no se sanea ningun campo
-        // Se guarda solo el hash BCrypt (ADR 002)
-        if (usuario.getPassword() != null) {
-            usuario.setPassword(codificador.encode(usuario.getPassword()));
+    public Usuario crear(UsuarioRequestDTO datos) {
+        if (datos.password() == null || datos.password().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La contrasena es obligatoria");
         }
+        Usuario usuario = new Usuario();
+        copiar(datos, usuario);
+        usuario.setPassword(codificador.encode(datos.password()));
         Usuario guardado = repositorio.save(usuario);
         auditoria.registrar(usuarioActual.id(), usuarioActual.username(), "CREAR", "USUARIO",
                 guardado.getId(), detalleDe(guardado));
@@ -65,26 +68,29 @@ public class UsuarioServicio {
     }
 
     @Transactional
-    public Usuario actualizar(Long id, Usuario datos) {
-        Usuario existente = repositorio.findById(id).orElse(null);
-        if (existente == null) {
-            return null;
+    public Usuario actualizar(Long id, UsuarioRequestDTO datos) {
+        Usuario existente = repositorio.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        copiar(datos, existente);
+        if (datos.password() != null && !datos.password().isBlank()) {
+            existente.setPassword(codificador.encode(datos.password()));
         }
-        existente.setUsername(datos.getUsername());
-        // La API ya no devuelve la contrasena: si no llega una nueva se conserva la actual
-        if (datos.getPassword() != null && !datos.getPassword().isBlank()) {
-            existente.setPassword(codificador.encode(datos.getPassword()));
-        }
-        existente.setNombre(datos.getNombre());
-        existente.setEmail(datos.getEmail());
-        // VULNERABILIDAD (BAC): cualquiera puede cambiar el rol de otro usuario
-        // sin comprobar que sea administrador ni que el id le pertenezca
-        existente.setRol(datos.getRol());
-        existente.setActivo(datos.getActivo());
         Usuario guardado = repositorio.save(existente);
         auditoria.registrar(usuarioActual.id(), usuarioActual.username(), "ACTUALIZAR", "USUARIO", id,
                 detalleDe(guardado));
         return guardado;
+    }
+
+    private static void copiar(UsuarioRequestDTO datos, Usuario usuario) {
+        usuario.setUsername(datos.username());
+        usuario.setNombre(datos.nombre());
+        usuario.setEmail(datos.email());
+        if (datos.rol() != null) {
+            usuario.setRol(datos.rol());
+        }
+        if (datos.activo() != null) {
+            usuario.setActivo(datos.activo());
+        }
     }
 
     @Transactional

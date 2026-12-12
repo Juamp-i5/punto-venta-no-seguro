@@ -1,29 +1,28 @@
 package com.curso.pv.pago;
 
-import com.curso.pv.log.ServicioAuditoria;
-import com.curso.pv.security.UsuarioActual;
-import com.curso.pv.venta.VentaRepositorio;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
-import org.slf4j.LoggerFactory;
-
 import java.lang.reflect.Field;
-import java.util.HashMap;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import org.slf4j.LoggerFactory;
+
+import com.curso.pv.log.ServicioAuditoria;
+import com.curso.pv.security.UsuarioActual;
+import com.curso.pv.venta.VentaRepositorio;
+
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 
 public class PagoServicioTest {
 
@@ -99,7 +98,7 @@ public class PagoServicioTest {
         ArgumentCaptor<Pago> guardado = ArgumentCaptor.forClass(Pago.class);
         verify(pagos).save(guardado.capture());
 
-        assertEquals("Cliente Ficticio", guardado.getValue().getTitular());
+        assertEquals("Cliente Test", guardado.getValue().getTitular());
         assertEquals("APROBADO", guardado.getValue().getEstado());
     }
 
@@ -143,15 +142,7 @@ public class PagoServicioTest {
         assertFalse(seed.matches("(?s).*'\\d{12,19}'.*"), "El seed tiene un PAN completo");
     }
 
-    private static Map<String, Object> pagoConTarjeta() {
-        Map<String, Object> datos = new HashMap<>();
-        datos.put("ventaId", 1);
-        datos.put("metodo", "TARJETA");
-        datos.put("titular", "Cliente Ficticio");
-        datos.put("numeroTarjeta", "4111111111111111");
-        datos.put("cvv", "987");
-        datos.put("fechaVencimiento", "12/30");
-        datos.put("monto", "100");
-        return datos;
+    private static PagoRequestDTO pagoConTarjeta() {
+        return new PagoRequestDTO(1L, "TARJETA", "Cliente Test", "7111111111111111", "12/30");
     }
 }

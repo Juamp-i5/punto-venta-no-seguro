@@ -52,13 +52,13 @@ public class ProductoControlador {
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public Producto crear(@Valid @RequestPart("producto") Producto producto,
+    public Producto crear(@Valid @RequestPart("producto") ProductoRequestDTO producto,
                           @RequestPart(value = "imagen", required = false) MultipartFile imagen) {
         return servicio.crear(producto, imagen);
     }
 
     @PutMapping("/{id}")
-    public Producto actualizar(@PathVariable Long id, @Valid @RequestBody Producto producto) {
+    public Producto actualizar(@PathVariable Long id, @Valid @RequestBody ProductoRequestDTO producto) {
         return servicio.actualizar(id, producto);
     }
 

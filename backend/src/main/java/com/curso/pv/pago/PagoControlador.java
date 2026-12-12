@@ -1,5 +1,8 @@
 package com.curso.pv.pago;
 
+import java.util.List;
+import java.util.Map;
+
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -8,8 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-import java.util.Map;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/pagos")
@@ -23,7 +25,7 @@ public class PagoControlador {
     }
 
     @PostMapping("/procesar")
-    public Map<String, Object> procesar(@RequestBody Map<String, Object> datos) {
+    public Map<String, Object> procesar(@Valid @RequestBody PagoRequestDTO datos) {
         return servicio.procesar(datos);
     }
 

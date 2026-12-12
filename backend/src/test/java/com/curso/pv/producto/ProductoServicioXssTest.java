@@ -33,8 +33,8 @@ class ProductoServicioXssTest {
         when(productos.findById(3L)).thenReturn(Optional.of(new Producto()));
         when(productos.save(any(Producto.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
 
-        Producto datos = new Producto();
-        datos.setDescripcion(PAYLOAD);
+        ProductoRequestDTO datos = new ProductoRequestDTO("SKU-1", "Producto", PAYLOAD,
+                java.math.BigDecimal.ONE, java.math.BigDecimal.ONE, 1, 1, null, true);
 
         Producto guardado = servicio.actualizar(3L, datos);
 
