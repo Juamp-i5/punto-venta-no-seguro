@@ -75,17 +75,19 @@ El `.env.example` documenta las variables necesarias; los valores reales van en
 
 ## Análisis estático con SonarQube
 
-El servidor está en https://jdk2.shares.zrok.io (configurado en
-`sonar-project.properties`).
+La URL del servidor va en `SONAR_HOST_URL`: en CI es una variable del repo
+(Settings > Secrets and variables > Actions > Variables) y para correrlo local
+va en `.env`. Así, si cambia el túnel al servidor, no hay que tocar el código.
 
 ```bash
 # 1. En la UI: crear el proyecto "punto-venta-no-seguro" (local), generar un
-#    token y pegarlo en .env como SONAR_TOKEN=... (sin comillas)
+#    token y pegarlo en .env como SONAR_TOKEN=... (sin comillas), junto con
+#    SONAR_HOST_URL=https://...
 
 # 2. Compilar el backend con pruebas, cobertura (JaCoCo) y dependencias
 cd backend && ./mvnw verify dependency:copy-dependencies && cd ..
 
-# 3. Correr el scanner desde la raíz (lee sonar-project.properties y el token de .env)
+# 3. Correr el scanner desde la raíz (lee sonar-project.properties, y la URL y el token de .env)
 docker run --rm --env-file .env \
   -v "$(pwd):/usr/src" sonarsource/sonar-scanner-cli
 ```

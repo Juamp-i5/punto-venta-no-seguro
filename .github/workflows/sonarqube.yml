@@ -28,7 +28,18 @@ jobs:
         working-directory: backend
         run: sh mvnw -B verify dependency:copy-dependencies
 
+      # Los plugins del analizador se bajan del servidor (por un tunel con posible limite de transferencia):
+      # se guardan en cache para no descargarlos en cada corrida
+      - uses: actions/cache@v6
+        with:
+          path: ~/.sonar/cache
+          key: sonar-${{ runner.os }}-v1
+
       - uses: SonarSource/sonarqube-scan-action@v8
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_HOST_URL: https://jdk2.shares.zrok.io
+          # Variable del repo (Settings > Variables): el tunel al servidor puede cambiar de URL
+          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
+        with:
+          # Usa el JDK 21 de setup-java en lugar de bajar otro JRE del servidor
+          args: -Dsonar.scanner.skipJreProvisioning=true
