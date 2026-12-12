@@ -21,8 +21,6 @@ server:
       persistent: false
       # El identificador solo viaja en la cookie, nunca en la URL (;jsessionid=)
       tracking-modes: cookie
-  tomcat:
-    max-http-form-post-size: 50MB
 
 spring:
   application:
@@ -36,7 +34,7 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: none
     show-sql: false
     open-in-view: true
     properties:
@@ -74,7 +72,7 @@ management:
 logging:
   level:
     root: INFO
-    com.curso.pv: DEBUG
+    com.curso.pv: INFO
     org.hibernate.SQL: WARN
   file:
     name: /app/logs/punto-venta.log
