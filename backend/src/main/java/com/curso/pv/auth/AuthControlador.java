@@ -1,13 +1,16 @@
 package com.curso.pv.auth;
 
+import com.curso.pv.security.LimiteIntentosLogin;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -28,6 +31,7 @@ public class AuthControlador {
     private final AuthenticationManager authenticationManager;
     private final HttpSessionSecurityContextRepository contextoRepositorio;
     private final AuthServicio servicio;
+    private final LimiteIntentosLogin limiteIntentos = new LimiteIntentosLogin();
 
     public AuthControlador(AuthenticationManager authenticationManager,
                            HttpSessionSecurityContextRepository contextoRepositorio,
@@ -40,8 +44,21 @@ public class AuthControlador {
     // Autenticacion por cookie de sesion
     @PostMapping("/login")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequestDTO credenciales, HttpServletRequest request) {
-        Authentication autenticacion = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(credenciales.username(), credenciales.password()));
+        if (limiteIntentos.bloqueado(credenciales.username())) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .header(HttpHeaders.RETRY_AFTER, String.valueOf(LimiteIntentosLogin.VENTANA.toSeconds()))
+                    .body(Map.of("error", "Demasiados intentos fallidos, espera un minuto"));
+        }
+
+        Authentication autenticacion;
+        try {
+            autenticacion = authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(credenciales.username(), credenciales.password()));
+        } catch (AuthenticationException error) {
+            limiteIntentos.registrarFallo(credenciales.username());
+            throw error;
+        }
+        limiteIntentos.registrarExito(credenciales.username());
 
         // Defensa contra fijacion de sesion: despues de autenticar se emite un
         // identificador nuevo, asi un id plantado por un atacante deja de servir.
