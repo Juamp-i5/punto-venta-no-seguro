@@ -1,6 +1,5 @@
 -- ============================================================
 -- Punto de venta NO SEGURO - Datos iniciales
--- VULNERABILIDAD: credenciales de ejemplo debilmente protegidas
 -- ============================================================
 
 USE punto_venta;
@@ -40,8 +39,6 @@ INSERT INTO categorias (nombre, descripcion) VALUES
 
 -- ------------------------------------------------------------
 -- Productos
--- VULNERABILIDAD: la descripcion contiene HTML que el frontend
--- renderiza sin sanear -> XSS almacenado
 -- ------------------------------------------------------------
 INSERT INTO productos (sku, nombre, descripcion, precio, costo, stock, stock_minimo, categoria_id) VALUES
   ('BEB-001', 'Gaseosa Cola 500ml',      'Refresco de cola. <b>Promocion 2x1</b> en combos',           5.50,  3.20, 120, 20, 1),

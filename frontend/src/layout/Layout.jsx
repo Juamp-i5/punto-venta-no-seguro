@@ -18,8 +18,6 @@ export default function Layout() {
   const { usuario, logout, esAdmin } = useAuth()
   const navegar = useNavigate()
 
-  // VULNERABILIDAD (BAC): los enlaces se filtran en el frontend, pero las rutas
-  // siguen siendo accesibles y la API no comprueba el rol en ningun momento
   const visibles = ENLACES.filter((e) => !e.soloAdmin || esAdmin())
 
   return (

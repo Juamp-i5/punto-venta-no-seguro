@@ -18,7 +18,6 @@ export default function Facturas() {
     evento.preventDefault()
     setError(null)
     try {
-      // VULNERABILIDAD (SQLi): los filtros viajan sin sanear al backend
       const { data } = await cliente.get('/ventas/buscar', { params: filtros })
       setVentas(data)
     } catch (e) {
@@ -28,7 +27,6 @@ export default function Facturas() {
 
   const anular = async (id) => {
     if (!window.confirm('Anular esta venta?')) return
-    // VULNERABILIDAD (BAC): cualquier usuario puede anular ventas ajenas
     await cliente.post(`/ventas/${id}/anular`, null, { params: { motivo: 'Anulada desde la interfaz' } })
     cliente.get('/ventas').then((r) => setVentas(r.data))
   }

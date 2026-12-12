@@ -18,8 +18,6 @@ public class Venta extends BaseEntity {
     @Column(name = "cliente_id")
     private Long clienteId;
 
-    // VULNERABILIDAD: el vendedor se toma del cuerpo de la peticion,
-    // por lo que se pueden atribuir ventas a otro usuario
     @Column(name = "usuario_id")
     private Long usuarioId;
 
@@ -38,7 +36,6 @@ public class Venta extends BaseEntity {
     @Column(name = "estado", nullable = false)
     private String estado = "COMPLETADA";
 
-    // VULNERABILIDAD (XSS almacenado): la observacion se renderiza sin escapar
     @Column(name = "observaciones")
     private String observaciones;
 

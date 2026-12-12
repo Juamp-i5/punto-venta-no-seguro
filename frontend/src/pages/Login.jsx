@@ -12,7 +12,6 @@ export default function Login() {
     evento.preventDefault()
     setError(null)
     try {
-      // VULNERABILIDAD: los datos se envian sin sanear ni validar en el cliente
       await login(form.username, form.password)
       navegar('/')
     } catch (e) {

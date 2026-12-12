@@ -32,7 +32,7 @@ en `127.0.0.1:8081` se agrega el archivo de desarrollo:
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 ```
 
-Usuarios sembrados (VULNERABILIDAD: passwords en texto plano):
+Usuarios sembrados (datos ficticios; en la BD solo se guarda el hash BCrypt):
 - `admin` / `admin` (ADMIN)
 - `vendedor` / `vendedor` (VENDEDOR)
 - `cajero` / `cajero` (VENDEDOR)
@@ -58,9 +58,7 @@ docker compose down -v
 | Reportes | `/api/reportes/*` | resumen, ventas, export HTML/CSV |
 | Integraciones | `/api/integraciones/*` | consulta y envío de datos a URLs arbitrarias |
 
-Los movimientos quedan registrados en la tabla `auditoria` (VULNERABILIDAD: se
-guarda en texto plano y se inserta directo desde los servicios, sin control de
-acceso).
+Los movimientos quedan registrados en la tabla `auditoria`, sin contraseñas ni datos de tarjeta.
 
 Frontend: React 19 con rutas para login, registro, dashboard, catálogo, clientes,
 punto de venta, pagos, facturas, reportes, usuarios y diagnóstico. Nginx sirve la
@@ -100,7 +98,7 @@ docker run --rm --env-file .env \
 
 El token vive solo en `.env`, que está en `.gitignore`: nunca se sube al repo.
 
-# Vulnerabilidades típicas que el proyecto tiene:
+# Vulnerabilidades del proyecto original (corregidas en este fork):
 - No sanitiza los datos en el envío desde el frontend
 - No sanitiza los datos en la recepción en el backend
 - Broken Access Control

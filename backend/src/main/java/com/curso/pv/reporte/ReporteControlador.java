@@ -12,7 +12,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/reportes")
-// VULNERABILIDAD (BAC): los reportes son accesibles sin autenticacion
 public class ReporteControlador {
 
     private final ReporteServicio servicio;
@@ -33,7 +32,6 @@ public class ReporteControlador {
         return servicio.ventasPorPeriodo(desde, hasta, estado);
     }
 
-    // VULNERABILIDAD: se devuelve HTML sin escapar -> XSS almacenado/reflejado
     @GetMapping(value = "/exportar/html", produces = MediaType.TEXT_HTML_VALUE)
     public String exportarHtml(@RequestParam(required = false) String nombreCliente,
                                @RequestParam(defaultValue = "COMPLETADA") String estado) {

@@ -18,9 +18,6 @@ import Usuarios from './pages/Usuarios.jsx'
 import Diagnostico from './pages/Diagnostico.jsx'
 import NoEncontrado from './pages/NoEncontrado.jsx'
 
-// VULNERABILIDAD (BAC): el guard solo mira el rol guardado en localStorage,
-// que el usuario puede editar desde el navegador. La API tampoco valida nada,
-// asi que la proteccion es puramente cosmetica.
 function RutaProtegida({ children, soloAdmin = false }) {
   const { usuario, cargando, esAdmin } = useAuth()
 

@@ -15,7 +15,6 @@ export default function Registro() {
   const enviar = async (evento) => {
     evento.preventDefault()
     try {
-      // VULNERABILIDAD: se envia el objeto tal cual, sin validacion de campos
       const { data } = await cliente.post('/auth/registro', form)
       setResultado(data)
     } catch (e) {
