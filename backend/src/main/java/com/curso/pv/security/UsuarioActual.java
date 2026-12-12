@@ -9,14 +9,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.Objects;
 
-/**
- * Acceso al usuario de la sesion actual.
- *
- * VULNERABILIDAD (gestion de sesiones): los datos del usuario se guardan en la
- * sesion HTTP del contenedor sin cifrar ni validar integridad, el identificador
- * de sesion no se renueva al iniciar sesion y la cookie no tiene HttpOnly, por
- * lo que el identificador queda expuesto a JavaScript y a un atacante.
- */
 @Component
 public class UsuarioActual {
 
