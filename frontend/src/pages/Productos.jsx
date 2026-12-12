@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import cliente from '../api/client'
 import { useAuth } from '../auth/ContextoAuth.jsx'
+import HtmlSeguro from '../components/HtmlSeguro'
 
 export default function Productos() {
   // Solo se ocultan botones; quien decide es el servidor (RBAC en SecurityConfig)
@@ -21,7 +22,6 @@ export default function Productos() {
     evento.preventDefault()
     setError(null)
     try {
-      // VULNERABILIDAD (SQLi): el termino de busqueda se envia sin sanear
       const { data } = await cliente.get('/productos/buscar', { params: { texto } })
       setProductos(data)
     } catch (e) {
@@ -84,8 +84,7 @@ export default function Productos() {
             <tr key={p.id}>
               <td>{p.sku}</td>
               <td>{p.nombre}</td>
-              {/* VULNERABILIDAD (XSS almacenado): descripcion sin escapar */}
-              <td dangerouslySetInnerHTML={{ __html: p.descripcion ?? '' }} />
+              <HtmlSeguro html={p.descripcion} como="td" />
               <td>{p.precio}</td>
               <td>{p.stock}</td>
               <td>

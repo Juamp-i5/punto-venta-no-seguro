@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import cliente from '../api/client'
+import HtmlSeguro from '../components/HtmlSeguro'
 
 export default function Dashboard() {
   const [resumen, setResumen] = useState(null)
@@ -57,8 +58,7 @@ export default function Dashboard() {
         <ul>
           {stock.map((p) => (
             <li key={p.id}>
-              {/* VULNERABILIDAD (XSS almacenado): la descripcion se renderiza como HTML */}
-              <span dangerouslySetInnerHTML={{ __html: p.descripcion ?? '' }} /> — stock {p.stock}
+              <HtmlSeguro html={p.descripcion} /> — stock {p.stock}
             </li>
           ))}
         </ul>
