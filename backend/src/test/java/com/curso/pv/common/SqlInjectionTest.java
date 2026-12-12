@@ -1,6 +1,7 @@
 package com.curso.pv.common;
 
 import com.curso.pv.cliente.ClienteConsultas;
+import com.curso.pv.cliente.ClienteRepositorio;
 import com.curso.pv.log.ServicioAuditoria;
 import com.curso.pv.producto.CategoriaConsultas;
 import com.curso.pv.producto.ProductoConsultas;
@@ -138,7 +139,7 @@ class SqlInjectionTest {
         VentaConsultas consultasVenta = mock(VentaConsultas.class);
         MovimientoConsultas consultasMovimiento = mock(MovimientoConsultas.class);
         VentaServicio servicio = new VentaServicio(mock(VentaRepositorio.class), consultasVenta,
-                mock(VentaItemRepositorio.class), mock(ProductoRepositorio.class),
+                mock(VentaItemRepositorio.class), mock(ProductoRepositorio.class), mock(ClienteRepositorio.class),
                 mock(MovimientoInventarioRepositorio.class), consultasMovimiento,
                 mock(ServicioAuditoria.class), mock(UsuarioActual.class));
         MockMvc mvc = MockMvcBuilders.standaloneSetup(new VentaControlador(servicio))
@@ -161,7 +162,7 @@ class SqlInjectionTest {
         UsuarioActual sesion = mock(UsuarioActual.class);
         when(sesion.esAdmin()).thenReturn(true);
         VentaServicio servicio = new VentaServicio(mock(VentaRepositorio.class), consultasVenta,
-                mock(VentaItemRepositorio.class), mock(ProductoRepositorio.class),
+                mock(VentaItemRepositorio.class), mock(ProductoRepositorio.class), mock(ClienteRepositorio.class),
                 mock(MovimientoInventarioRepositorio.class), mock(MovimientoConsultas.class),
                 mock(ServicioAuditoria.class), sesion);
 
