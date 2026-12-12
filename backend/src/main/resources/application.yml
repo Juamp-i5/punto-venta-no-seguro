@@ -49,9 +49,6 @@ spring:
       max-request-size: 25MB
 
 app:
-  # Origenes del frontend habilitados para CORS (DEFENSA: sin comodines)
-  cors:
-    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
   # Secretos: llegan por variables de entorno desde .env (ADR 003)
   pasarela-api-key: ${PASARELA_API_KEY}
   pasarela-secret: ${PASARELA_SECRET}

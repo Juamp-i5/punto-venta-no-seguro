@@ -47,7 +47,6 @@ public class SecurityConfig {
                 // DEFENSA (CSRF): emite la cookie XSRF-TOKEN en cada respuesta
                 // para que la SPA pueda devolver el token en X-XSRF-TOKEN.
                 .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
-                .cors(cors -> { })
                 // DEFENSA (XSS): cabeceras de seguridad para la API y el reporte HTML
                 .headers(headers -> headers
                         .contentSecurityPolicy(csp -> csp.policyDirectives(
