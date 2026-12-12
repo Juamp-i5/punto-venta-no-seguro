@@ -1,11 +1,12 @@
 package com.curso.pv.venta;
 
+import java.math.BigDecimal;
+
 import com.curso.pv.common.BaseEntity;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
-
-import java.math.BigDecimal;
 
 @Entity
 @Table(name = "venta_items")
@@ -23,7 +24,6 @@ public class VentaItem extends BaseEntity {
     @Column(name = "cantidad", nullable = false)
     private Integer cantidad = 1;
 
-    // VULNERABILIDAD: el precio unitario lo fija el cliente, no la base de datos
     @Column(name = "precio_unit", nullable = false)
     private BigDecimal precioUnit = BigDecimal.ZERO;
 

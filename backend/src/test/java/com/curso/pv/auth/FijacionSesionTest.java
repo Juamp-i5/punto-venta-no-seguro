@@ -37,7 +37,7 @@ class FijacionSesionTest {
         request.setSession(session);
         String idAntesDelLogin = session.getId();
 
-        controlador.login(Map.of("username", "cajero", "password", "prueba"), request);
+        controlador.login(new LoginRequestDTO("cajero", "prueba"), request);
 
         assertNotEquals(idAntesDelLogin, request.getSession(false).getId(),
                 "El identificador conocido antes del login no debe seguir autenticando la sesión");
@@ -57,7 +57,7 @@ class FijacionSesionTest {
         MockHttpSession session = new MockHttpSession();
         request.setSession(session);
 
-        var respuesta = controlador.login(Map.of("username", "cajero", "password", "correcta"), request);
+        var respuesta = controlador.login(new LoginRequestDTO("cajero", "correcta"), request);
 
         assertEquals(200, respuesta.getStatusCode().value());
         Map<?, ?> cuerpo = (Map<?, ?>) respuesta.getBody();

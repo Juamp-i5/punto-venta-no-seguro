@@ -39,12 +39,12 @@ public class ClienteControlador {
     }
 
     @PostMapping
-    public Cliente crear(@Valid @RequestBody Cliente cliente) {
+    public Cliente crear(@Valid @RequestBody ClienteRequestDTO cliente) {
         return servicio.crear(cliente);
     }
 
     @PutMapping("/{id}")
-    public Cliente actualizar(@PathVariable Long id, @Valid @RequestBody Cliente cliente) {
+    public Cliente actualizar(@PathVariable Long id, @Valid @RequestBody ClienteRequestDTO cliente) {
         return servicio.actualizar(id, cliente);
     }
 

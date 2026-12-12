@@ -1,6 +1,8 @@
 package com.curso.pv.venta;
 
-import jakarta.servlet.http.HttpServletRequest;
+import java.util.List;
+import java.util.Map;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -12,9 +14,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Map;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/ventas")
@@ -33,13 +34,11 @@ public class VentaControlador {
         return servicio.verCarrito(request);
     }
 
-    // VULNERABILIDAD: el precio unitario lo envia el cliente
     @PostMapping("/carrito")
     public List<Map<String, Object>> agregar(@RequestParam Long productoId,
                                              @RequestParam Integer cantidad,
-                                             @RequestParam BigDecimal precio,
                                              HttpServletRequest request) {
-        return servicio.agregarAlCarrito(productoId, cantidad, precio, request);
+        return servicio.agregarAlCarrito(productoId, cantidad, request);
     }
 
     @DeleteMapping("/carrito/{indice}")
@@ -65,7 +64,7 @@ public class VentaControlador {
     // ---------------- Checkout ----------------
 
     @PostMapping("/checkout")
-    public Map<String, Object> checkout(@RequestBody Map<String, Object> datos, HttpServletRequest request) {
+    public Map<String, Object> checkout(@Valid @RequestBody CheckoutRequestDTO datos, HttpServletRequest request) {
         return servicio.checkout(datos, request);
     }
 

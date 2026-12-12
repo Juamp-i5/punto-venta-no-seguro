@@ -39,12 +39,9 @@ public class AuthControlador {
 
     // Autenticacion por cookie de sesion
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody Map<String, String> credenciales, HttpServletRequest request) {
-        String username = credenciales.get("username");
-        String password = credenciales.get("password");
-
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequestDTO credenciales, HttpServletRequest request) {
         Authentication autenticacion = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(username, password));
+                new UsernamePasswordAuthenticationToken(credenciales.username(), credenciales.password()));
 
         // Defensa contra fijacion de sesion: despues de autenticar se emite un
         // identificador nuevo, asi un id plantado por un atacante deja de servir.
