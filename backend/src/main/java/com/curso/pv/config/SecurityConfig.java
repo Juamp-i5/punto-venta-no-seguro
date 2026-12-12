@@ -47,7 +47,6 @@ public class SecurityConfig {
                         .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
                         .sessionFixation(fixacion -> fixacion.changeSessionId()))
 
-                // VULNERABILIDAD: se reutiliza la sesion existente sin validar su origen
                 .securityContext(contexto -> contexto.securityContextRepository(contextoRepositorio))
 
                 // RBAC en el servidor: la API pide sesion y ademas el rol adecuado.
@@ -78,8 +77,7 @@ public class SecurityConfig {
                 .exceptionHandling(excepciones -> excepciones
                         .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
 
-                // VULNERABILIDAD: HTTP Basic habilitado, las credenciales viajan en cada peticion
-                .httpBasic(basic -> { })
+                .httpBasic(basic -> basic.disable())
                 .formLogin(form -> form.disable())
                 .logout(logout -> logout.disable());
 
@@ -88,7 +86,6 @@ public class SecurityConfig {
 
     @Bean
     public HttpSessionSecurityContextRepository contextoRepositorio() {
-        // VULNERABILIDAD: la sesion se guarda tal cual en el contenedor, sin cifrar
         return new HttpSessionSecurityContextRepository();
     }
 
