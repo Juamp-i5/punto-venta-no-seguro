@@ -32,7 +32,6 @@ export default function Clientes() {
   const guardar = async (evento) => {
     evento.preventDefault()
     try {
-      // VULNERABILIDAD: no hay validacion de email, telefono ni documento
       if (editando) {
         await cliente.put(`/clientes/${editando}`, form)
       } else {

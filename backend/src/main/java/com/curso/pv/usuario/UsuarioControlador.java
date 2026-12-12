@@ -15,8 +15,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/usuarios")
-// VULNERABILIDAD (BAC): el controlador no exige rol ADMIN, cualquier usuario
-// autenticado (o incluso anonimo) puede administrar usuarios
 public class UsuarioControlador {
 
     private final UsuarioServicio servicio;
@@ -37,7 +35,6 @@ public class UsuarioControlador {
 
     @GetMapping("/{id}")
     public Usuario obtener(@PathVariable Long id) {
-        // VULNERABILIDAD: cualquier id es valido, no se comprueba pertenencia
         return servicio.obtener(id);
     }
 

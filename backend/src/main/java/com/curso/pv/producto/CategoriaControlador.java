@@ -47,6 +47,5 @@ public class CategoriaControlador {
 
     @DeleteMapping("/{id}")
     public void eliminar(@PathVariable Long id) {
-        // VULNERABILIDAD (BAC): no se valida rol ni existencia
     }
 }

@@ -14,7 +14,6 @@ export default function Reportes() {
   const consultarVentas = async () => {
     setError(null)
     try {
-      // VULNERABILIDAD (SQLi): los filtros se interpolan en la consulta nativa del servidor
       const { data } = await cliente.get('/reportes/ventas', { params: filtros })
       setVentas(data)
     } catch (e) {
@@ -28,7 +27,6 @@ export default function Reportes() {
     setSalida(data)
   }
 
-  // VULNERABILIDAD (SSRF): el usuario decide a que URL accede el servidor
   const consultarUrl = async (evento) => {
     evento.preventDefault()
     setError(null)

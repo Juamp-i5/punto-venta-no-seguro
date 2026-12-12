@@ -20,7 +20,6 @@ export default function Categorias() {
   const crear = async (evento) => {
     evento.preventDefault()
     try {
-      // VULNERABILIDAD: el nombre y la descripcion se envian sin validar
       await cliente.post('/categorias', form)
       setForm(VACIA)
       cargar()

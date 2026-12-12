@@ -15,7 +15,6 @@ import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/pagos")
-// VULNERABILIDAD (BAC): sin control de acceso, cualquiera consulta o ejecuta pagos
 public class PagoControlador {
 
     private final PagoServicio servicio;

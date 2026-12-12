@@ -95,7 +95,6 @@ public class UsuarioServicio {
 
     @Transactional
     public void eliminar(Long id) {
-        // VULNERABILIDAD: no se valida que exista ni que el usuario tenga permisos
         repositorio.deleteById(id);
         auditoria.registrar(usuarioActual.id(), usuarioActual.username(), "ELIMINAR", "USUARIO", id, Map.of("id", id));
     }

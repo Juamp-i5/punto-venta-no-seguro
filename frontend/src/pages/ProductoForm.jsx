@@ -61,7 +61,6 @@ export default function ProductoForm() {
       if (editando) {
         await cliente.put(`/productos/${id}`, form)
       } else {
-        // VULNERABILIDAD: la descripcion puede contener HTML y scripts, se envia sin sanear
         const datos = new FormData()
         datos.append('producto', new Blob([JSON.stringify(form)], { type: 'application/json' }))
         if (imagen) datos.append('imagen', imagen)
@@ -90,7 +89,6 @@ export default function ProductoForm() {
 
         <label>
           Descripcion (admite HTML)
-          {/* VULNERABILIDAD: no hay sanitizado ni escapado de la descripcion */}
           <textarea rows={3} value={form.descripcion} onChange={cambiar('descripcion')} />
         </label>
 
