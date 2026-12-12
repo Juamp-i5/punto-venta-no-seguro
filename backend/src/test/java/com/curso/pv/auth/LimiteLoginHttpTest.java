@@ -11,6 +11,7 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -46,7 +47,8 @@ class LimiteLoginHttpTest {
 
         intentar("admin", "incorrecta")
                 .andExpect(status().isTooManyRequests())
-                .andExpect(header().string("Retry-After", "60"));
+                // Lo que falta para desbloquear: entre 1 y 60 segundos
+                .andExpect(header().string("Retry-After", matchesPattern("[1-9]|[1-5][0-9]|60")));
     }
 
     @Test

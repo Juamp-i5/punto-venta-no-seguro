@@ -10,7 +10,6 @@ import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -21,8 +20,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -44,20 +45,18 @@ public class AuthControlador {
     // Autenticacion por cookie de sesion
     @PostMapping("/login")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequestDTO credenciales, HttpServletRequest request) {
-        if (limiteIntentos.bloqueado(credenciales.username())) {
+        // El intento se cuenta antes de comprobar la contrasena: peticiones simultaneas
+        // no pueden colarse entre la revision del limite y el registro del fallo.
+        Optional<Duration> espera = limiteIntentos.reservarIntento(credenciales.username());
+        if (espera.isPresent()) {
+            long segundos = Math.max(1, (espera.get().toMillis() + 999) / 1000);
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
-                    .header(HttpHeaders.RETRY_AFTER, String.valueOf(LimiteIntentosLogin.VENTANA.toSeconds()))
+                    .header(HttpHeaders.RETRY_AFTER, String.valueOf(segundos))
                     .body(Map.of("error", "Demasiados intentos fallidos, espera un minuto"));
         }
 
-        Authentication autenticacion;
-        try {
-            autenticacion = authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(credenciales.username(), credenciales.password()));
-        } catch (AuthenticationException error) {
-            limiteIntentos.registrarFallo(credenciales.username());
-            throw error;
-        }
+        Authentication autenticacion = authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(credenciales.username(), credenciales.password()));
         limiteIntentos.registrarExito(credenciales.username());
 
         // Defensa contra fijacion de sesion: despues de autenticar se emite un
