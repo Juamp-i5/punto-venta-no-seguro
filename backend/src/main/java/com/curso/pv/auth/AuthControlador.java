@@ -32,11 +32,13 @@ public class AuthControlador {
     private final AuthenticationManager authenticationManager;
     private final HttpSessionSecurityContextRepository contextoRepositorio;
     private final AuthServicio servicio;
-    private final LimiteIntentosLogin limiteIntentos = new LimiteIntentosLogin();
+    private final LimiteIntentosLogin limiteIntentos;
 
     public AuthControlador(AuthenticationManager authenticationManager,
                            HttpSessionSecurityContextRepository contextoRepositorio,
-                           AuthServicio servicio) {
+                           AuthServicio servicio,
+                           LimiteIntentosLogin limiteIntentos) {
+        this.limiteIntentos = limiteIntentos;
         this.authenticationManager = authenticationManager;
         this.contextoRepositorio = contextoRepositorio;
         this.servicio = servicio;

@@ -3,6 +3,7 @@ package com.curso.pv.config;
 import com.curso.pv.security.Autoridades;
 import com.curso.pv.security.CsrfCookieFilter;
 import com.curso.pv.security.FiltroUsuarioActivo;
+import com.curso.pv.security.LimiteIntentosLogin;
 import com.curso.pv.security.UsuariosDetailsService;
 import org.springframework.boot.web.server.servlet.CookieSameSiteSupplier;
 import org.springframework.context.annotation.Bean;
@@ -103,6 +104,11 @@ public class SecurityConfig {
                 .addFilterAfter(new FiltroUsuarioActivo(usuarios), AnonymousAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    @Bean
+    public LimiteIntentosLogin limiteIntentosLogin() {
+        return new LimiteIntentosLogin();
     }
 
     @Bean

@@ -34,7 +34,7 @@ class LimiteLoginHttpTest {
 
         mvc = MockMvcBuilders
                 .standaloneSetup(new AuthControlador(manager, new HttpSessionSecurityContextRepository(),
-                        mock(AuthServicio.class)))
+                        mock(AuthServicio.class), new LimiteIntentosLogin()))
                 .setControllerAdvice(new ManejadorGlobalDeErrores())
                 .build();
     }

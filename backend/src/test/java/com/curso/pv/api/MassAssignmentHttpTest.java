@@ -1,5 +1,6 @@
 package com.curso.pv.api;
 
+import com.curso.pv.security.LimiteIntentosLogin;
 import java.math.BigDecimal;
 import java.util.Optional;
 
@@ -119,7 +120,7 @@ class MassAssignmentHttpTest {
                         new UsuarioControlador(new UsuarioServicio(usuarios,
                                 mock(UsuarioConsultas.class), auditoria, sesion,
                                 new BCryptPasswordEncoder())),
-                        new AuthControlador(autenticador, new HttpSessionSecurityContextRepository(), null))
+                        new AuthControlador(autenticador, new HttpSessionSecurityContextRepository(), null, new LimiteIntentosLogin()))
                 .setControllerAdvice(new ManejadorGlobalDeErrores())
                 .build();
     }

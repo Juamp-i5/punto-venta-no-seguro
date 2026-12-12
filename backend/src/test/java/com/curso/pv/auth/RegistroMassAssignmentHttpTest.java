@@ -1,5 +1,6 @@
 package com.curso.pv.auth;
 
+import com.curso.pv.security.LimiteIntentosLogin;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
@@ -33,7 +34,7 @@ class RegistroMassAssignmentHttpTest {
 
         MockMvc mvc = MockMvcBuilders
                 .standaloneSetup(new AuthControlador(mock(AuthenticationManager.class),
-                        new HttpSessionSecurityContextRepository(), servicio))
+                        new HttpSessionSecurityContextRepository(), servicio, new LimiteIntentosLogin()))
                 .setControllerAdvice(new ManejadorGlobalDeErrores())
                 .build();
 
